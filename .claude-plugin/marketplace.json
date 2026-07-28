@@ -1,0 +1,22 @@
+{
+  "name": "research-paper",
+  "owner": {
+    "name": "Stephen Offer"
+  },
+  "metadata": {
+    "description": "A nine-phase pipeline for AI/ML research papers, from compliance gate to camera-ready."
+  },
+  "plugins": [
+    {
+      "name": "research-paper",
+      "source": "./",
+      "description": "Create, revise, review, and position AI/ML research papers for NeurIPS, ICML, ICLR, CVPR, ACL, and MLSys. Consolidates venue compliance, claim-evidence discipline, professional figure building, an adversarial critical review, and a human-voice prose pass that strips the machine signature without touching a number.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Stephen Offer"
+      },
+      "homepage": "https://github.com/stephenoffer/research-paper",
+      "license": "MIT"
+    }
+  ]
+}

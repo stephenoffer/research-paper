@@ -1,0 +1,23 @@
+{
+  "name": "research-paper",
+  "description": "Take an AI/ML paper from draft to submission: compliance gate, claim-evidence matrix, professional figures, adversarial critical review, and a human-voice prose pass.",
+  "version": "0.1.0",
+  "keywords": [
+    "research",
+    "paper",
+    "writing",
+    "neurips",
+    "icml",
+    "iclr",
+    "cvpr",
+    "peer-review",
+    "figures",
+    "latex"
+  ],
+  "categories": ["writing", "research", "productivity"],
+  "author": {
+    "name": "Stephen Offer"
+  },
+  "homepage": "https://github.com/stephenoffer/research-paper",
+  "license": "MIT"
+}
