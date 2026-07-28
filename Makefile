@@ -28,6 +28,14 @@ check-self:
 	@$(PY) skills/research-paper/scripts/check_figures.py \
 		--palette "#000000,#E69F00,#56B4E9,#009E73,#F0E442,#0072B2,#D55E00,#CC79A7" \
 		--fail-on major
+	@echo "== messy.bib (expected to fail) =="
+	@! $(PY) skills/research-paper/scripts/check_references.py tests/fixtures/messy.bib \
+		--quiet || (echo "FAIL: messy bib should have tripped a fatal finding"; exit 1)
+	@echo "== refs.bib (expected to pass) =="
+	@$(PY) skills/research-paper/scripts/check_references.py tests/fixtures/refs.bib \
+		--no-info
+	@echo "== venue registry =="
+	@$(PY) skills/research-paper/scripts/check_paper.py --list-venues >/dev/null
 
 # Dogfooding: a repo about prose quality should survive its own linter.
 lint-prose:

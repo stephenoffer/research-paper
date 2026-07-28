@@ -1,0 +1,356 @@
+{
+  "_meta": {
+    "purpose": "Venue profiles for targeting and compliance checks.",
+    "warning": "Every field is a DEFAULT TO VERIFY against the current call for papers. Page limits move, checklists appear, anonymity and preprint policies change, and dates shift by weeks between cycles. The 'cycle' fields are typical months in recent years, not announced dates. Never quote a date from this file to an author as fact.",
+    "schema": {
+      "page_limit": "main-text pages, integer or null when the venue does not use a fixed limit",
+      "page_note": "what counts against the limit",
+      "format": "template and column layout",
+      "anonymity": "double-blind | single-blind | open",
+      "preprints": "arXiv and preprint policy",
+      "rebuttal": "author-response format",
+      "supplementary": "whether reviewers must read it",
+      "required": "statements and forms the submission must carry",
+      "cycle": "typical months only; verify",
+      "emphasis": "what reviewers at this venue weight most",
+      "verify": "where to check the current rules"
+    }
+  },
+
+  "neurips": {
+    "name": "NeurIPS",
+    "full_name": "Conference on Neural Information Processing Systems",
+    "page_limit": 9,
+    "page_note": "figures and tables count; references, appendices, and the checklist sit outside",
+    "format": "official NeurIPS style, single column",
+    "anonymity": "double-blind",
+    "preprints": "arXiv preprints generally allowed; the submitted PDF stays anonymous",
+    "rebuttal": "author response during a discussion period",
+    "supplementary": "allowed; reviewers are not required to read it",
+    "required": ["paper checklist with section pointers", "limitations discussion", "broader impact where applicable", "LLM-use disclosure (verify current policy)"],
+    "cycle": {"abstract": "mid-May", "paper": "late May", "notification": "late September"},
+    "emphasis": ["quality", "clarity", "significance", "originality", "honest limitations", "reproducibility"],
+    "verify": "https://neurips.cc"
+  },
+
+  "icml": {
+    "name": "ICML",
+    "full_name": "International Conference on Machine Learning",
+    "page_limit": 8,
+    "page_note": "main body excludes references and appendices, which follow in the same PDF",
+    "format": "official ICML style, two column",
+    "anonymity": "double-blind",
+    "preprints": "arXiv preprints generally allowed",
+    "rebuttal": "author response, short",
+    "supplementary": "appendices in the same PDF; reviewers may ignore them",
+    "required": ["impact statement (verify)", "conflict disclosure", "reproducibility detail"],
+    "cycle": {"abstract": "late January", "paper": "early February", "notification": "early May"},
+    "emphasis": ["conceptual clarity", "rigorous experiments", "theory where relevant", "reproducibility"],
+    "verify": "https://icml.cc"
+  },
+
+  "iclr": {
+    "name": "ICLR",
+    "full_name": "International Conference on Learning Representations",
+    "page_limit": 9,
+    "page_note": "main text; appendices effectively unlimited but optional for reviewers",
+    "format": "official ICLR style, single column",
+    "anonymity": "double-blind on OpenReview",
+    "preprints": "arXiv preprints allowed; anonymity preserved in the submission",
+    "rebuttal": "extended public discussion with reviewers and any reader",
+    "supplementary": "appendices allowed; reviewers are not required to read them",
+    "required": ["reproducibility statement (verify)", "ethics statement (verify)", "LLM-use disclosure (verify)"],
+    "cycle": {"abstract": "mid-September", "paper": "late September", "notification": "January"},
+    "emphasis": ["public defensibility of claims", "discussion responsiveness", "clarity", "experimental rigor"],
+    "verify": "https://iclr.cc"
+  },
+
+  "cvpr": {
+    "name": "CVPR",
+    "full_name": "IEEE/CVF Conference on Computer Vision and Pattern Recognition",
+    "page_limit": 8,
+    "page_note": "excludes references; figures and tables count",
+    "format": "official two-column CVPR style; do not alter spacing or margins",
+    "anonymity": "double-blind",
+    "preprints": "arXiv allowed under a policy window; verify the dates each cycle",
+    "rebuttal": "short, strictly formatted, often one page",
+    "supplementary": "allowed; the main paper must be self-contained",
+    "required": ["no external links that expand content", "dataset and release documentation where applicable"],
+    "cycle": {"paper": "November", "notification": "late February"},
+    "emphasis": ["benchmark strength", "qualitative visual evidence including failures", "self-contained submission"],
+    "verify": "https://cvpr.thecvf.com"
+  },
+
+  "iccv": {
+    "name": "ICCV",
+    "full_name": "IEEE/CVF International Conference on Computer Vision",
+    "page_limit": 8,
+    "page_note": "excludes references; figures and tables count",
+    "format": "official two-column ICCV style",
+    "anonymity": "double-blind",
+    "preprints": "policy window applies; verify",
+    "rebuttal": "short and strictly formatted",
+    "supplementary": "allowed; main paper self-contained",
+    "required": ["release and licensing detail for datasets and models"],
+    "cycle": {"paper": "March (odd years)", "notification": "July"},
+    "emphasis": ["visual evidence", "benchmark comparison", "failure analysis"],
+    "verify": "https://iccv.thecvf.com"
+  },
+
+  "eccv": {
+    "name": "ECCV",
+    "full_name": "European Conference on Computer Vision",
+    "page_limit": 14,
+    "page_note": "verify: ECCV has used a longer main-text limit than CVPR/ICCV in recent cycles",
+    "format": "official ECCV style, single column in recent cycles; verify",
+    "anonymity": "double-blind",
+    "preprints": "policy window applies; verify",
+    "rebuttal": "short",
+    "supplementary": "allowed",
+    "required": ["dataset and model documentation where applicable"],
+    "cycle": {"paper": "March (even years)", "notification": "July"},
+    "emphasis": ["visual evidence", "thorough comparison", "reproducibility"],
+    "verify": "https://eccv.ecva.net"
+  },
+
+  "acl": {
+    "name": "ACL",
+    "full_name": "Annual Meeting of the Association for Computational Linguistics",
+    "page_limit": 8,
+    "page_note": "long papers; limitations and ethics sections are typically outside the limit",
+    "format": "official ACL style, two column",
+    "anonymity": "double-blind, with an anonymity period",
+    "preprints": "restricted during the anonymity period; verify the window",
+    "rebuttal": "through ARR reviewing or a venue-specific response",
+    "supplementary": "appendices allowed; reviewers may skip them",
+    "required": ["limitations section (mandatory)", "ethics statement", "responsible NLP checklist", "data and annotation documentation"],
+    "cycle": {"paper": "varies with ARR cycles", "notification": "varies"},
+    "emphasis": ["task grounding", "human evaluation design", "contamination checks", "statistical testing", "annotator treatment"],
+    "verify": "https://www.aclweb.org and the ARR call"
+  },
+
+  "emnlp": {
+    "name": "EMNLP",
+    "full_name": "Conference on Empirical Methods in Natural Language Processing",
+    "page_limit": 8,
+    "page_note": "long papers; limitations outside the limit",
+    "format": "official ACL style, two column",
+    "anonymity": "double-blind with an anonymity period",
+    "preprints": "restricted during the anonymity window",
+    "rebuttal": "ARR or venue-specific",
+    "supplementary": "appendices allowed",
+    "required": ["limitations section", "ethics statement", "responsible NLP checklist"],
+    "cycle": {"paper": "varies with ARR cycles", "notification": "varies"},
+    "emphasis": ["empirical rigor", "evaluation design", "dataset documentation"],
+    "verify": "https://aclweb.org and the ARR call"
+  },
+
+  "naacl": {
+    "name": "NAACL",
+    "full_name": "North American Chapter of the ACL",
+    "page_limit": 8,
+    "page_note": "long papers; limitations outside the limit",
+    "format": "official ACL style",
+    "anonymity": "double-blind with an anonymity period",
+    "preprints": "restricted during the window",
+    "rebuttal": "ARR or venue-specific",
+    "supplementary": "appendices allowed",
+    "required": ["limitations section", "ethics statement"],
+    "cycle": {"paper": "varies with ARR cycles", "notification": "varies"},
+    "emphasis": ["empirical rigor", "linguistic grounding", "responsible NLP"],
+    "verify": "https://naacl.org"
+  },
+
+  "aaai": {
+    "name": "AAAI",
+    "full_name": "AAAI Conference on Artificial Intelligence",
+    "page_limit": 7,
+    "page_note": "verify; AAAI has used 7 content pages plus references in recent cycles",
+    "format": "official AAAI style, two column",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "allowed",
+    "required": ["reproducibility checklist", "conflict disclosure"],
+    "cycle": {"abstract": "early August", "paper": "mid-August", "notification": "December"},
+    "emphasis": ["broad AI significance", "clear problem formulation", "accessible motivation"],
+    "verify": "https://aaai.org"
+  },
+
+  "ijcai": {
+    "name": "IJCAI",
+    "full_name": "International Joint Conference on Artificial Intelligence",
+    "page_limit": 7,
+    "page_note": "verify; references typically excluded",
+    "format": "official IJCAI style, two column",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "allowed",
+    "required": ["reproducibility detail"],
+    "cycle": {"abstract": "January", "paper": "late January", "notification": "April"},
+    "emphasis": ["broad AI relevance", "clean formulation", "strong baselines"],
+    "verify": "https://www.ijcai.org"
+  },
+
+  "aistats": {
+    "name": "AISTATS",
+    "full_name": "International Conference on Artificial Intelligence and Statistics",
+    "page_limit": 8,
+    "page_note": "main body; appendices follow",
+    "format": "official AISTATS style, two column",
+    "anonymity": "double-blind",
+    "preprints": "generally allowed",
+    "rebuttal": "author response",
+    "supplementary": "appendices with full proofs expected",
+    "required": ["complete proofs for stated theorems"],
+    "cycle": {"paper": "October", "notification": "January"},
+    "emphasis": ["theorem precision", "assumption clarity", "statistical rigor"],
+    "verify": "https://aistats.org"
+  },
+
+  "colt": {
+    "name": "COLT",
+    "full_name": "Conference on Learning Theory",
+    "page_limit": 12,
+    "page_note": "verify; COLT allows a longer main body than most ML venues",
+    "format": "official COLT style",
+    "anonymity": "verify; COLT has not always been double-blind",
+    "preprints": "generally allowed",
+    "rebuttal": "verify per cycle",
+    "supplementary": "full proofs expected",
+    "required": ["complete and checkable proofs", "explicit assumptions"],
+    "cycle": {"paper": "February", "notification": "May"},
+    "emphasis": ["proof correctness", "sharpness of bounds", "relation to known results"],
+    "verify": "https://learningtheory.org"
+  },
+
+  "mlsys": {
+    "name": "MLSys",
+    "full_name": "Conference on Machine Learning and Systems",
+    "page_limit": 10,
+    "page_note": "verify; references typically excluded",
+    "format": "official MLSys style, two column",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "artifact and appendix allowed; artifact evaluation may apply",
+    "required": ["full system configuration", "reproducibility artifact where possible"],
+    "cycle": {"abstract": "October", "paper": "late October", "notification": "January"},
+    "emphasis": ["end-to-end throughput and latency", "tuned baselines", "hardware detail", "implementation realism"],
+    "verify": "https://mlsys.org"
+  },
+
+  "kdd": {
+    "name": "KDD",
+    "full_name": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining",
+    "page_limit": 9,
+    "page_note": "verify per track; research and applied data science tracks differ",
+    "format": "ACM sigconf style, two column",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "allowed",
+    "required": ["reproducibility section", "ethics where user data is involved"],
+    "cycle": {"abstract": "February", "paper": "February", "notification": "May"},
+    "emphasis": ["real-world scale", "deployment relevance", "leakage control", "industrial-strength baselines"],
+    "verify": "https://kdd.org"
+  },
+
+  "sigir": {
+    "name": "SIGIR",
+    "full_name": "ACM SIGIR Conference on Research and Development in Information Retrieval",
+    "page_limit": 9,
+    "page_note": "verify per track",
+    "format": "ACM sigconf style",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "allowed",
+    "required": ["reproducibility detail", "significance testing"],
+    "cycle": {"abstract": "January", "paper": "January", "notification": "April"},
+    "emphasis": ["evaluation methodology", "statistical significance", "user or deployment relevance"],
+    "verify": "https://sigir.org"
+  },
+
+  "www": {
+    "name": "TheWebConf",
+    "full_name": "The ACM Web Conference",
+    "page_limit": 9,
+    "page_note": "verify per track",
+    "format": "ACM style, two column",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "verify per cycle",
+    "supplementary": "allowed",
+    "required": ["ethics and privacy handling for user data"],
+    "cycle": {"paper": "October", "notification": "January"},
+    "emphasis": ["web-scale relevance", "data quality", "fairness and privacy"],
+    "verify": "https://www2026.thewebconf.org or the current edition site"
+  },
+
+  "uai": {
+    "name": "UAI",
+    "full_name": "Conference on Uncertainty in Artificial Intelligence",
+    "page_limit": 9,
+    "page_note": "verify; references and appendices typically excluded",
+    "format": "official UAI style",
+    "anonymity": "double-blind",
+    "preprints": "generally allowed",
+    "rebuttal": "author response",
+    "supplementary": "appendices with proofs",
+    "required": ["assumptions and proofs for probabilistic claims"],
+    "cycle": {"paper": "February", "notification": "May"},
+    "emphasis": ["probabilistic rigor", "uncertainty quantification", "principled inference"],
+    "verify": "https://auai.org"
+  },
+
+  "corl": {
+    "name": "CoRL",
+    "full_name": "Conference on Robot Learning",
+    "page_limit": 8,
+    "page_note": "verify; references excluded",
+    "format": "official CoRL style",
+    "anonymity": "double-blind",
+    "preprints": "verify per cycle",
+    "rebuttal": "author response",
+    "supplementary": "video is often expected and materially helps",
+    "required": ["real-robot or simulation detail", "video supplement where applicable"],
+    "cycle": {"paper": "April to June", "notification": "September"},
+    "emphasis": ["real-world robot evidence", "reproducible hardware setup", "failure analysis"],
+    "verify": "https://corl.org"
+  },
+
+  "tmlr": {
+    "name": "TMLR",
+    "full_name": "Transactions on Machine Learning Research",
+    "page_limit": null,
+    "page_note": "no fixed page limit; length must be justified by content",
+    "format": "TMLR style, single column",
+    "anonymity": "double-blind during review on OpenReview",
+    "preprints": "allowed",
+    "rebuttal": "rolling discussion with an action editor; revisions expected",
+    "supplementary": "appendices allowed",
+    "required": ["claims supported by evidence; novelty is explicitly NOT a criterion"],
+    "cycle": {"paper": "rolling submission", "notification": "typically weeks to months"},
+    "emphasis": ["correctness", "clarity", "evidence supporting the claims made", "no significance bar"],
+    "verify": "https://jmlr.org/tmlr/",
+    "note": "The natural home for solid work rejected from a conference on 'not exciting enough' grounds, and for negative or replication results."
+  },
+
+  "jmlr": {
+    "name": "JMLR",
+    "full_name": "Journal of Machine Learning Research",
+    "page_limit": null,
+    "page_note": "no fixed limit",
+    "format": "JMLR style",
+    "anonymity": "single-blind; author names are visible",
+    "preprints": "allowed",
+    "rebuttal": "revision cycles with reviewers",
+    "supplementary": "allowed",
+    "required": ["complete proofs", "thorough related work"],
+    "cycle": {"paper": "rolling submission", "notification": "months"},
+    "emphasis": ["depth", "completeness", "lasting reference value"],
+    "verify": "https://jmlr.org"
+  }
+}

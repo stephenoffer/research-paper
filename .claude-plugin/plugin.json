@@ -1,7 +1,7 @@
 {
   "name": "research-paper",
-  "description": "Take an AI/ML paper from draft to submission: compliance gate, claim-evidence matrix, professional figures, adversarial critical review, and a human-voice prose pass.",
-  "version": "0.1.0",
+  "description": "The whole lifecycle of an AI/ML paper: framing and novelty, venue targeting, compliance, claim-evidence discipline, professional figures, reference integrity, critical self-review, a human-voice prose pass, and the submission package.",
+  "version": "0.2.0",
   "keywords": [
     "research",
     "paper",

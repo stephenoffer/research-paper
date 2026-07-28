@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "skills", "research-paper", "scripts"))
 
 import check_figures as cf      # noqa: E402
 import check_paper as cp        # noqa: E402
+import check_references as cr   # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -224,6 +225,105 @@ class CheckFiguresTest(unittest.TestCase):
             make_pdf(p, 720, 432, font_pt=9)
             self.assertEqual(cf.main([p, "--quiet"]), 0)                 # no fatals
             self.assertEqual(cf.main([p, "--quiet", "--fail-on", "major"]), 1)
+
+
+# --------------------------------------------------------------------------
+# check_references
+# --------------------------------------------------------------------------
+
+class CheckReferencesTest(unittest.TestCase):
+    def entries(self, path):
+        with open(path, "r", encoding="utf-8") as fh:
+            return cr.parse_bib(fh.read())
+
+    def codes(self, path):
+        entries = self.entries(path)
+        out = cr.check_collection(entries, path)
+        for e in entries:
+            out += cr.check_entry(e, path)
+        return {f.code for f in out}
+
+    def test_parses_entries_and_fields(self):
+        entries = self.entries(os.path.join(FIXTURES, "messy.bib"))
+        keys = [e["key"] for e in entries]
+        self.assertIn("good2023", keys)
+        good = next(e for e in entries if e["key"] == "good2023")
+        self.assertEqual(good["type"], "inproceedings")
+        self.assertEqual(cr.strip_braces(good["fields"]["title"]),
+                         "Attention Routing for Long-Context LLM Inference")
+        self.assertIn("Nakamura", good["fields"]["author"])
+
+    def test_messy_bib_trips_every_category(self):
+        codes = self.codes(os.path.join(FIXTURES, "messy.bib"))
+        for expected in ("bib-dupkey", "bib-arxiv", "bib-caps", "bib-etal",
+                         "bib-unlocatable", "bib-unverifiable", "bib-year",
+                         "bib-doi", "bib-incomplete"):
+            self.assertIn(expected, codes, "missing check: %s" % expected)
+
+    def test_braced_acronym_is_not_flagged(self):
+        entries = self.entries(os.path.join(FIXTURES, "messy.bib"))
+        good = next(e for e in entries if e["key"] == "good2023"
+                    and "Attention" in e["fields"]["title"])
+        codes = {f.code for f in cr.check_entry(good, "x.bib")}
+        self.assertNotIn("bib-caps", codes, "{LLM} is already protected")
+
+    def test_complete_entry_is_clean(self):
+        codes = self.codes(os.path.join(FIXTURES, "refs.bib"))
+        self.assertFalse(codes & {"bib-unverifiable", "bib-etal", "bib-dupkey"},
+                         "unexpected: %s" % codes)
+
+    def test_undefined_cite_key_is_fatal(self):
+        entries = self.entries(os.path.join(FIXTURES, "refs.bib"))
+        fs = cr.check_usage([os.path.join(FIXTURES, "bad_paper.tex")], entries, "refs.bib")
+        codes = {f.code for f in fs}
+        self.assertIn("cite-undefined", codes)
+        self.assertTrue(any(f.severity == "fatal" for f in fs))
+
+    def test_unverifiable_ranking(self):
+        entries = self.entries(os.path.join(FIXTURES, "messy.bib"))
+        rows = cr.unverifiable_list(entries)
+        self.assertTrue(rows)
+        self.assertEqual(rows[0][1]["key"], "vague2020", "worst entry should rank first")
+
+    def test_cli_exit_status(self):
+        self.assertEqual(cr.main([os.path.join(FIXTURES, "messy.bib"), "--quiet"]), 1)
+        self.assertEqual(cr.main([os.path.join(FIXTURES, "refs.bib"), "--quiet"]), 0)
+
+
+# --------------------------------------------------------------------------
+# Venue registry
+# --------------------------------------------------------------------------
+
+class VenueRegistryTest(unittest.TestCase):
+    def test_registry_loads_and_is_well_formed(self):
+        venues = cp.load_venues()
+        self.assertGreaterEqual(len(venues), 15)
+        for key, v in venues.items():
+            self.assertIn("name", v, key)
+            self.assertIn("page_limit", v, key)
+            self.assertIn("verify", v, key)
+            self.assertTrue(v["page_limit"] is None or isinstance(v["page_limit"], int),
+                            "%s: page_limit must be int or null" % key)
+
+    def test_known_venue_returns_limit_and_requirements(self):
+        venues = cp.load_venues()
+        limit, findings = cp.venue_findings("NeurIPS", venues)
+        self.assertEqual(limit, 9)
+        codes = {f.code for f in findings}
+        self.assertIn("venue-profile", codes)
+        self.assertIn("venue-requirement", codes)
+
+    def test_unknown_venue_says_so(self):
+        limit, findings = cp.venue_findings("nonexistent", cp.load_venues())
+        self.assertIsNone(limit)
+        self.assertEqual({f.code for f in findings}, {"venue-unknown"})
+
+    def test_venue_without_page_limit(self):
+        limit, _ = cp.venue_findings("tmlr", cp.load_venues())
+        self.assertIsNone(limit, "TMLR has no fixed page limit")
+
+    def test_list_venues_exits_clean(self):
+        self.assertEqual(cp.main(["--list-venues", "--quiet"]), 0)
 
 
 if __name__ == "__main__":

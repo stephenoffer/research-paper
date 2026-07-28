@@ -24,6 +24,49 @@ skip.
 6. **Attack the claim, not the author.** The review goes to the author, and
    contempt makes it easier to ignore.
 
+## Step 0: Author self-review
+
+Before the personas, the authors read their own paper as strangers. This catches a
+different class of problem than a simulated reviewer does, because the authors know
+what they meant and can see where the paper does not say it.
+
+Self-review fails in a predictable way: you read what you intended rather than what
+is on the page. Three mechanics that break that.
+
+- **Read it in one sitting, on paper or a tablet, without a keyboard.** Not being
+  able to fix things forces you to keep reading, which is how you notice that
+  Section 4 answers a question Section 3 never asked.
+- **Leave a gap.** A day between the last edit and the read is worth more than any
+  checklist.
+- **Read it as if it were a competitor's paper** that got the result you wanted
+  first. The objections arrive immediately, and they are the real ones.
+
+Then answer these, in writing, with a location for each answer:
+
+1. What is the one claim? Where is it stated most precisely?
+2. What is the single strongest piece of evidence for it? Is it in the main paper?
+3. What is the weakest link in the argument? Not the weakest sentence: the weakest
+   step in the chain from evidence to claim.
+4. What am I hoping no reviewer looks at closely? That is the finding. Write it
+   down before you rationalize it.
+5. Which number in this paper would I be least comfortable defending in a talk?
+6. If the main result is an artifact, what is the most likely cause?
+7. Which prior work most threatens the novelty claim, and does the paper name it?
+8. What did I try that did not work, and does the paper say so anywhere?
+9. Would a competent person in my group reproduce the main result from this text?
+10. If I had two more weeks, what would I run? Why is that not in the paper?
+
+Question 4 is the one that matters. Every author has an answer, and the paper is
+better as soon as it is written down: you either fix it, scope around it, or
+disclose it in limitations, and all three beat waiting for a reviewer to find it.
+
+**Co-author cross-read.** One author who did not write a section reads that section
+cold and marks every place they had to reread. Those marks are where the reviewer
+will stall, and rereads are more reliable than opinions about clarity.
+
+Only after this does the simulated review earn its cost. A self-review that
+produces no answer to question 4 was not a self-review.
+
 ## Step 1: Reviewer personas
 
 Read the whole paper four times, once per persona. Each persona has its own

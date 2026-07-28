@@ -1,9 +1,9 @@
 ---
 name: research-paper
-description: Use when creating, revising, reviewing, or polishing an AI/ML research paper for NeurIPS, CVPR, ICML, ICLR, ICCV, ECCV, ACL, MLSys, or another selective venue. Runs a nine-phase pipeline: compliance gate, thesis, claim-evidence matrix, drafting, experiments, professional figures, adversarial critical review, a human-voice prose pass, and a final readiness gate.
-when_to_use: When the user has a paper draft, an idea plus results, reviewer comments, or an accepted paper heading to camera-ready. Also for acceptance audits ("is this ready?"), venue targeting, single-section rewrites, figure and table design, and rebuttals. Not for: literature search alone, running experiments, or general technical writing with no venue.
+description: Use when planning, writing, revising, reviewing, illustrating, or submitting an AI/ML research paper for NeurIPS, CVPR, ICML, ICLR, ICCV, ECCV, ACL, MLSys, TMLR, or another selective venue. Covers the whole lifecycle in thirteen gated phases: framing and novelty, venue targeting, compliance, thesis, claim-evidence matrix, drafting, experiments, professional figures, reference integrity, critical self-review, a human-voice prose pass, and the artifact and submission package, plus rebuttal, camera-ready, and resubmission.
+when_to_use: When the user has an idea, a draft, results looking for a story, reviewer comments, or an accepted paper heading to camera-ready. Also for acceptance audits ("is this ready?"), venue and deadline targeting, single-section rewrites, figure and table design, bibliography and citation checking, rebuttals, and deciding where to send a rejected paper. Not for: running experiments, or general technical writing with no venue.
 user-invokable: true
-argument-hint: <paper file or directory | pasted abstract | reviewer comments> [audit|revise|section|figures|review|rebuttal|camera-ready|target] [venue: neurips|icml|iclr|cvpr|acl|mlsys|...]
+argument-hint: <paper file or directory | pasted abstract | reviewer comments> [audit|revise|plan|section|figures|references|review|rebuttal|camera-ready|target|resubmit] [venue: neurips|icml|iclr|cvpr|acl|mlsys|tmlr|...]
 license: CC-BY-4.0
 ---
 
@@ -20,12 +20,19 @@ technically sound, sharply scoped, empirically convincing, visually legible,
 reproducible, ethical, anonymous when required, and compliant with the target
 venue's current rules.
 
-Three things separate this pipeline from generic paper advice. It gates on
-compliance before it polishes anything. It runs an adversarial critical review that
-tries to reject the paper before a reviewer gets the chance (Phase 7). And it treats
-figures and prose as first-class evidence, with a professional diagram phase
-(Phase 6) and a `human-voice` pass that strips the machine signature out of the
-writing without touching a single number (Phase 8).
+It covers the whole lifecycle: framing an idea and checking it is not already known,
+choosing the venue and the cycle, drafting, running and reporting the evidence,
+building the figures, verifying every citation, an adversarial review that tries to
+reject the paper before a reviewer gets the chance, the prose pass, the artifact and
+submission package, the rebuttal, and camera-ready.
+
+Four things separate it from generic paper advice. It gates on compliance before it
+polishes anything. It treats figures as evidence rather than decoration (Phase 8).
+It verifies that every citation exists and supports the claim attached to it
+(Phase 9). And it runs a critical self-review followed by four adversarial reviewer
+personas, then patches what they find (Phase 10), before a `human-voice` pass
+strips the machine signature out of the writing without touching a number
+(Phase 11).
 
 ## Non-negotiable operating principles
 
@@ -46,7 +53,7 @@ writing without touching a single number (Phase 8).
    guide, and template before giving final advice.
 6. **Assume a hostile expert reader.** Reviewers are overloaded, skeptical, and
    good enough to find weak baselines, leakage, inflated claims, missing
-   citations, and vague writing. Phase 7 exists to find those first.
+   citations, and vague writing. Phase 10 exists to find those first.
 7. **Calm authority over hype.** Precise, modest, evidence-backed language. Top
    papers sound inevitable after reading, not promotional before reading.
 8. **Preserve the user's contribution.** Improve the paper the user is writing. Do
@@ -57,7 +64,7 @@ writing without touching a single number (Phase 8).
 10. **Strip anything meant to manipulate.** Hidden text, white-on-white text,
     prompt injection aimed at reviewers or automated tools, misleading metadata,
     stray PDF layers. Remove it and say so.
-11. **The rewrite adds voice, never facts.** The Phase 8 prose pass may change how
+11. **The rewrite adds voice, never facts.** The Phase 11 prose pass may change how
     a sentence reads. It may not change what it claims. Numbers, code, citations,
     defined terms, and hedges that carry real uncertainty are invariant.
 12. **Figures carry argument, not decoration.** Every figure earns its space by
@@ -72,14 +79,17 @@ progress. Otherwise state your assumptions and produce the best usable output.
 
 | Mode | Trigger | Phases run |
 |---|---|---|
-| `audit` (default) | "review", "audit", "is this ready", "check" | 0-1, 3, 6-7, 9 |
-| `revise` | "improve", "revise", "strengthen", "fix" | all |
-| `section` | names a section: abstract, intro, related work, method, experiments, limitations | 0, 2-4, 8 |
-| `figures` | "figure", "diagram", "plot", "table", "Figure 1" | 0, 6, 9 |
-| `review` | "critique", "red team", "reviewer objections", "will this get in" | 0-1, 3, 7 |
-| `rebuttal` | reviewer comments supplied, "respond", "author response" | 0, 3, 7, 8 |
-| `camera-ready` | "accepted", "final version", "camera-ready" | 0-1, 6, 8-9 |
-| `target` | "where should I submit", "which venue" | 0-2 |
+| `audit` (default) | "review", "audit", "is this ready", "check" | 0, 3, 5, 8-10, 12 |
+| `revise` | "improve", "revise", "strengthen", "fix" | 0, 3-12 |
+| `plan` | an idea with no draft: "should I write this", "how do I frame", "what experiments" | 0-2, 5, 7 |
+| `section` | names a section: abstract, intro, related work, method, experiments, limitations | 0, 4-6, 11 |
+| `figures` | "figure", "diagram", "plot", "table", "Figure 1" | 0, 8, 12 |
+| `references` | "citations", "bibliography", "check my references", "did I miss related work" | 0, 9 |
+| `review` | "critique", "red team", "reviewer objections", "will this get in" | 0, 3, 5, 9-10 |
+| `rebuttal` | reviewer comments supplied, "respond", "author response" | 0, 5, 10-11 |
+| `camera-ready` | "accepted", "final version", "camera-ready" | 0, 3, 8-9, 11-12 |
+| `target` | "where should I submit", "which venue", "which deadline" | 0-2 |
+| `resubmit` | "rejected", "resubmit", "where do I send it next" | 0, 2, 5, 10 |
 
 Inputs to gather or infer:
 
@@ -119,10 +129,13 @@ Venue detail lives in [`references/venues.md`](references/venues.md).
 
 ## Pipeline
 
-Nine phases. Each has a gate. Do not spend effort on a later phase while an earlier
-gate is failing: polishing prose in a paper that will be desk-rejected for page
-overflow is wasted work, and a beautiful Figure 1 for a claim the evidence does not
-support is worse than wasted.
+Thirteen phases covering the whole paper, from an idea with no claim yet to the
+submitted package and what happens after the decision. Each has a gate. Do not
+spend effort on a later phase while an earlier gate is failing: polishing prose in
+a paper that will be desk-rejected for page overflow is wasted work, and a
+beautiful Figure 1 for a claim the evidence does not support is worse than wasted.
+
+Most requests do not run all thirteen. The mode table above says which apply.
 
 ### Phase 0 — Intake and inventory
 
@@ -130,7 +143,7 @@ Read everything supplied. Build three lists before changing anything.
 
 - **Claim inventory**: every checkable assertion as `{claim, value, location}`.
   Numbers, dates, dataset names, comparative statements, causal statements. This is
-  the invariant set for Phase 8 and the input to Phase 3.
+  the invariant set for Phase 11 and the input to Phase 5.
 - **Artifact inventory**: sections, figures, tables, theorems, appendices, code,
   data, checkpoints, and what each one is supposed to prove.
 - **Constraint inventory**: venue, page limit, deadline, anonymity, what cannot
@@ -139,7 +152,47 @@ Read everything supplied. Build three lists before changing anything.
 **Gate:** you can state the paper's thesis in one sentence and name the target
 venue. If you cannot state the thesis, say so; that is the finding.
 
-### Phase 1 — Compliance and desk-rejection gate
+### Phase 1 — Research framing and novelty
+
+For work that does not have a paper yet, or a draft whose contribution nobody can
+name. Load [`references/ideation.md`](references/ideation.md).
+
+Write the thesis in the form *we show that [specific thing] because [mechanism],
+which means [consequence]*, then test it: would anyone bet against it, does the
+mechanism appear, what experiment could falsify it. Choose the contribution type
+explicitly (method, theory, empirical analysis, dataset, system, negative result,
+replication, position), because reviewers judge against the type. Run the
+prior-art sweep by phenomenon, method, and task, plus two hops on the citation
+graph, and write for each closest work what it assumes, what it achieves, and what
+it leaves open. Then set scope and check feasibility against the compute, data,
+and time that actually exist.
+
+**Gate:** one thesis sentence with a mechanism, a named falsifier, a contribution
+type, and the closest-work difference stated in one line each. If the idea already
+exists, say so here rather than after the experiments.
+
+### Phase 2 — Venue targeting
+
+Load [`references/targeting.md`](references/targeting.md) and the profiles in
+[`assets/venues.json`](assets/venues.json).
+
+```bash
+python3 skills/research-paper/scripts/check_paper.py --list-venues
+```
+
+Score candidate venues on topic fit, evidence fit, novelty bar, format fit, and
+timing, then write the gap: the one thing the paper most needs to be competitive at
+each, and what it costs. Decide the cycle by what evidence will exist on the
+deadline, not by what you hope to run. Set the primary area and keywords
+deliberately, since they decide who reviews it. Rolling-review venues are a real
+first choice for careful work, not a consolation prize.
+
+For `target` mode, stop here and return the venue-targeting template.
+
+**Gate:** a named venue and cycle, its page limit and anonymity policy in hand, and
+a written statement of what the paper still needs to be competitive there.
+
+### Phase 3 — Compliance and desk-rejection gate
 
 Before content work, check for fatal issues. Any hit is reported first, with a
 concrete fix, before anything else in the response.
@@ -176,7 +229,7 @@ does not encode.
 
 **Gate:** zero fatal issues, or the fatal issues are the entire report.
 
-### Phase 2 — Thesis and positioning
+### Phase 4 — Thesis and positioning
 
 Extract the thesis. One sentence, naming the object, the mechanism, and the
 consequence. If it takes two, the paper is not ready and that is the first thing to
@@ -187,12 +240,9 @@ conclusion. Divergence between them is the most common structural defect in a
 rejected paper. Positioning work (closest prior work, the exact difference, the
 comparison table) belongs here too, before drafting.
 
-For `target` mode, stop at the end of this phase and produce a ranked venue list
-with fit rationale, deadline, page limit, and what the paper would need for each.
-
 **Gate:** one thesis sentence that all four surfaces express without contradiction.
 
-### Phase 3 — Claim-evidence matrix
+### Phase 5 — Claim-evidence matrix
 
 Map every major claim to its support. Use this table and fill every row.
 
@@ -209,7 +259,7 @@ There is no fourth option. Full method in [`references/evidence.md`](references/
 **Gate:** no claim in the abstract or introduction lacks a pointer to a section,
 table, figure, theorem, or artifact.
 
-### Phase 4 — Architecture and drafting
+### Phase 6 — Architecture and drafting
 
 Write or repair the sections. Structure, moves, and section-by-section rules are in
 [`references/architecture.md`](references/architecture.md): title patterns, the
@@ -227,7 +277,7 @@ never as a chronological bibliography.
 **Gate:** a reader reaching the end of page 1 knows the problem, why it is hard,
 the key insight, what is new, and what evidence supports it.
 
-### Phase 5 — Experiments and evidence
+### Phase 7 — Experiments and evidence
 
 Every experiment answers a research question tied to a claim. The minimum package
 for an empirical paper: main benchmark against strong baselines; ablation isolating
@@ -241,10 +291,10 @@ When compute or data prevent a fair comparison, say so and scope the claim to wh
 was actually measured. Experiment planning templates, statistical practice, and
 leakage checks are in [`references/evidence.md`](references/evidence.md).
 
-**Gate:** each claim from Phase 3 has an experiment or theorem, and each experiment
+**Gate:** each claim from Phase 5 has an experiment or theorem, and each experiment
 has a stress test that could have falsified it.
 
-### Phase 6 — Professional figures and tables
+### Phase 8 — Professional figures and tables
 
 A top-conference paper is skimmed before it is read, and the skim is figures,
 tables, and captions. This phase treats them as engineering, not decoration. Load
@@ -296,7 +346,36 @@ including; that judgment is yours.
 table is referenced in the body, readable at print size, and self-contained in its
 caption.
 
-### Phase 7 — Critical review
+### Phase 9 — Reference and citation integrity
+
+A fabricated citation ends the paper's credibility in one sentence, and most venues
+treat it as misconduct. Load [`references/citations.md`](references/citations.md).
+
+```bash
+python3 skills/research-paper/scripts/check_references.py refs.bib paper/main.tex
+python3 skills/research-paper/scripts/check_references.py refs.bib --list-unverifiable
+```
+
+The checker handles hygiene: duplicate keys, missing fields, `et al.` collapsed into
+an author field, unbraced acronyms BibTeX will lowercase, malformed DOIs and years,
+arXiv entries that likely have a published version, cited keys with no entry, and
+entries shaped like a citation nobody verified.
+
+Three things it cannot do, which are the phase's real work. **Verify existence**:
+every entry resolves to a real work with the right authors, venue, and year, and
+anything that does not becomes `[CITATION NEEDED]` rather than a plausible-looking
+guess. **Verify support**: the cited work actually says what the sentence claims, at
+the setting and in the direction claimed. **Verify coverage**: the closest two to
+four works are cited and differentiated, concurrent work is acknowledged, and
+nothing was cited as padding.
+
+Under double-blind review, self-citations stay in the third person, and removing
+your own closest prior work to protect anonymity is worse than the anonymity risk.
+
+**Gate:** zero unverified entries, or every unverified entry is named in the report;
+every claim-attached citation checked for support; the closest work cited.
+
+### Phase 10 — Critical self-review
 
 Now try to reject the paper. This is the phase that changes outcomes, and it is
 deliberately adversarial: the goal is to find every objection a real reviewer would
@@ -305,6 +384,11 @@ raise, while there is still time to fix it. Load
 
 The protocol in brief:
 
+0. **Author self-review first.** Read the paper in one sitting, cold, as if a
+   competitor wrote it, and answer ten questions in writing. The one that matters:
+   *what am I hoping no reviewer looks at closely?* Every author has an answer, and
+   writing it down forces the choice between fixing it, scoping around it, and
+   disclosing it.
 1. **Four reviewer personas**, each reading for different failure: the **expert**
    (technical novelty, baselines, math, hidden assumptions), the **adjacent**
    (clarity, motivation, does this matter outside the subfield), the **skeptic**
@@ -323,7 +407,7 @@ The protocol in brief:
 **Gate:** no fatal issue survives, every major issue is fixed or has a written
 decision to accept the risk, and the residual risks are listed in the report.
 
-### Phase 8 — Human-voice prose pass
+### Phase 11 — Human-voice prose pass
 
 Reviewers increasingly say a paper "reads like it was generated." That perception
 costs scores independent of the science, and the underlying tells (vacuity, uniform
@@ -355,7 +439,12 @@ matter; it cuts puffery, significance inflation, vague attribution, and the
 strengthened, weakened, or dropped), and the linter score drops with no invariant
 touched.
 
-### Phase 9 — Readiness gate and package
+### Phase 12 — Artifacts, readiness, and submission package
+
+Load [`references/artifacts.md`](references/artifacts.md) for supplementary
+material, code and data release, datasheets and model cards, checklist answers, and
+artifact-evaluation tracks. The rule that governs all of it: the main paper stands
+alone, and the supplement holds depth rather than the argument.
 
 The final checklist, all of which must hold:
 
@@ -376,9 +465,13 @@ The final checklist, all of which must hold:
 
 Then produce the submission package: main PDF, supplementary material, code and
 data links in the required state, checklist answers with section pointers, and the
-list of anything still open.
+list of anything still open. Submission mechanics that end papers before review
+(abstract-registration deadlines, form fields that must match the PDF, deadline-hour
+server load) are in [`references/lifecycle.md`](references/lifecycle.md).
 
-## Rebuttal mode
+## Post-submission modes
+
+### Rebuttal
 
 A rebuttal is not a second paper. Its job is to change reviewer belief on the
 issues that decide the outcome. Cluster the comments into themes, identify which
@@ -387,13 +480,32 @@ what is true, and correct misunderstandings politely. Respect the venue's limits
 new experiments, revisions, external links, and anonymity. Full procedure, phrasing
 that works, and phrasing that backfires: [`references/rebuttal.md`](references/rebuttal.md).
 
-## Camera-ready mode
+### Discussion
+
+At OpenReview venues the exchange continues after the response, in public, with
+readers who are not your assigned reviewers. Keep answering, keep it short, update
+the PDF if the venue allows revisions, and say plainly what changed. A reviewer who
+sees the concern fixed in the paper raises their score more often than one who reads
+a promise.
+
+### Camera-ready
 
 De-anonymize as allowed, add required impact, ethics, reproducibility, conflict,
 LLM-use, funding, and checklist material, fold in reviewer-requested clarifications
 without changing the accepted contribution, verify every citation and upgrade arXiv
-entries to peer-reviewed versions, and re-run Phases 6, 8, and 9 on the final text.
-Details: [`references/camera-ready.md`](references/camera-ready.md).
+entries to peer-reviewed versions, and re-run Phases 8, 9, 11, and 12 on the final
+text. Details: [`references/camera-ready.md`](references/camera-ready.md).
+
+### Resubmission after a rejection
+
+Read the reviews twice with a day in between, separate the fixable from the
+fundamental, and fix before resubmitting rather than shopping the same PDF to the
+next venue; reviewer pools overlap. Reviews are the cheapest critical review
+available, so feed them into Phase 10 as known objections. Work rejected for being
+"not novel enough" rather than wrong is often a better fit for a rolling-review
+venue, which is a legitimate first choice and not a consolation prize. Ladder and
+mechanics: [`references/targeting.md`](references/targeting.md) and
+[`references/lifecycle.md`](references/lifecycle.md).
 
 ## Output templates
 
@@ -413,8 +525,9 @@ Fatal issues: [must fix before submission]
 Major issues: [score-impacting]
 Minor issues: [polish]
 Missing evidence: [experiments / proofs / analysis]
-Figure and table findings: [Phase 6]
-Prose findings: [Phase 8, with linter delta]
+Figure and table findings: [Phase 8]
+Reference findings: [Phase 9: unverified entries, coverage gaps, arXiv upgrades]
+Prose findings: [Phase 11, with linter delta]
 Compliance risks: [venue rules]
 Highest-ROI fixes: [ordered action list, with effort]
 Placeholders left for the author: [every [EXPERIMENT NEEDED] / [VERIFY], or "none"]

@@ -473,10 +473,46 @@ def check_pdf(path, page_limit, camera_ready):
 # Driver
 # --------------------------------------------------------------------------
 
-VENUE_PAGE_DEFAULTS = {
-    "neurips": 9, "icml": 8, "iclr": 9, "cvpr": 8, "iccv": 8, "eccv": 14,
-    "acl": 8, "emnlp": 8, "naacl": 8, "aaai": 7, "mlsys": 10,
-}
+VENUES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           os.pardir, "assets", "venues.json")
+
+
+def load_venues():
+    """Venue profiles from assets/venues.json. Empty dict if it is unavailable."""
+    try:
+        with open(VENUES_PATH, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
+def venue_findings(venue, venues):
+    """Report the venue's own requirements so they are checked by a human."""
+    key = (venue or "").lower().replace(" ", "")
+    profile = venues.get(key)
+    if not profile:
+        known = ", ".join(sorted(venues)) or "none loaded"
+        return None, [Finding("info", "venue-unknown",
+                              "No profile for %r. Known: %s" % (venue, known), "",
+                              "Check the venue's call for papers directly.")]
+    out = [Finding("info", "venue-profile",
+                   "%s: %s pages (%s), %s, %s."
+                   % (profile["name"],
+                      profile["page_limit"] if profile["page_limit"] else "no fixed limit",
+                      profile.get("page_note", ""), profile.get("format", ""),
+                      profile.get("anonymity", "")), "",
+                   "Defaults only. Verify at %s" % profile.get("verify", "the venue site"))]
+    for item in profile.get("required", []):
+        out.append(Finding("info", "venue-requirement",
+                           "Required by %s: %s" % (profile["name"], item), "",
+                           "Confirm the submission carries this."))
+    cycle = profile.get("cycle") or {}
+    if cycle:
+        out.append(Finding("info", "venue-cycle",
+                           "Typical cycle (months only, verify): %s"
+                           % ", ".join("%s %s" % (k, v) for k, v in cycle.items()), ""))
+    return profile.get("page_limit"), out
 
 
 def discover_inputs(paths):
@@ -509,6 +545,12 @@ def pick_main(tex_files):
 
 def run(args):
     findings = []
+    venues = load_venues()
+    venue_limit = None
+    if args.venue:
+        venue_limit, venue_notes = venue_findings(args.venue, venues)
+        findings += venue_notes
+
     tex_files, pdf_files = discover_inputs(args.paths)
     main = pick_main(tex_files)
 
@@ -526,15 +568,9 @@ def run(args):
         sys.stderr.write("no .tex, .md, or .pdf inputs found\n")
         return 2
 
-    limit = args.page_limit or VENUE_PAGE_DEFAULTS.get((args.venue or "").lower())
+    limit = args.page_limit or venue_limit
     for p in pdf_files:
         findings += check_pdf(p, limit, args.camera_ready)
-
-    if args.venue and args.venue.lower() in VENUE_PAGE_DEFAULTS:
-        findings.append(Finding(
-            "info", "venue-default",
-            "Assumed %s main-text limit of %d pages. Verify against this year's call."
-            % (args.venue, VENUE_PAGE_DEFAULTS[args.venue.lower()]), ""))
 
     return report(findings, args)
 
@@ -569,8 +605,10 @@ def report(findings, args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("paths", nargs="+", help=".tex/.md/.pdf files, or a directory")
+    ap.add_argument("paths", nargs="*", help=".tex/.md/.pdf files, or a directory")
     ap.add_argument("--venue", help="neurips, icml, iclr, cvpr, acl, mlsys, ...")
+    ap.add_argument("--list-venues", action="store_true",
+                    help="print the venue profiles and exit")
     ap.add_argument("--page-limit", type=int, help="override the venue page default")
     ap.add_argument("--bib", nargs="*", default=None, help="explicit .bib paths")
     ap.add_argument("--camera-ready", action="store_true",
@@ -581,6 +619,21 @@ def main(argv=None):
     ap.add_argument("--fail-on", choices=SEVERITIES, default="fatal",
                     help="lowest severity that sets a non-zero exit status")
     args = ap.parse_args(argv)
+    if args.list_venues:
+        venues = load_venues()
+        if args.json:
+            print(json.dumps(venues, indent=2))
+        else:
+            for key in sorted(venues):
+                v = venues[key]
+                print("%-8s %-12s %s pages  %s"
+                      % (key, v["name"],
+                         v["page_limit"] if v["page_limit"] else "no fixed",
+                         v.get("anonymity", "")))
+            print("\nAll fields are defaults to verify against the current call.")
+        return 0
+    if not args.paths:
+        ap.error("give at least one path, or use --list-venues")
     return run(args)
 
 

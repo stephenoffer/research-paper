@@ -19,8 +19,9 @@ Major issues: [score-impacting, each with a fix and effort]
 Minor issues: [clarity and polish]
 
 Missing evidence: [experiments, proofs, analyses, ranked by score impact]
-Figure and table findings: [Phase 6]
-Prose findings: [Phase 8, with the linter delta]
+Figure and table findings: [Phase 8]
+Reference findings: [Phase 9: unverified entries, coverage gaps, arXiv upgrades]
+Prose findings: [Phase 11, with the linter delta]
 Compliance risks: [venue rules, each verified or flagged unverified]
 
 Highest-ROI fixes: [ordered action list with effort estimates]
@@ -112,6 +113,55 @@ Deliberately not addressed:
 
 Do not include:
 [anything forbidden by venue rules: new claims, links, identity]
+```
+
+## Research framing (plan mode)
+
+```text
+Thesis: [we show that X because MECHANISM, which means CONSEQUENCE]
+Contribution type: [method | theory | empirical analysis | dataset | system |
+                    negative result | replication | position]
+Falsifier: [the experiment whose failure would refute the thesis]
+Closest work:
+  - [work]: assumes A, achieves B, leaves C open -> we close C by [difference]
+Novelty risk: [what a reviewer might say is already known, and the answer]
+Scope: in [...] / out [...]
+Evidence plan: [each table and figure that must exist, and what it proves]
+Feasibility: [compute, data, people, time; the binding constraint]
+Recommended venue: [venue, with the gap to close]
+```
+
+## Reference check
+
+```text
+## Reference Check — [paper]
+Entries: [n]   Cited: [n]   Uncited: [n]
+Mechanical findings: fatal [n] / major [n] / minor [n]   (check_references.py)
+
+Verified existence: [n]/[n]
+Unverified, listed for the author:
+  - [key]: [why it could not be confirmed]
+Claim-support checks:
+  - [claim] -> [citation]: confirmed | mismatched | unverified
+Coverage gaps:
+  - [work or area that should be cited, and why]
+Concurrent work to acknowledge: [list, or "none found"]
+Anonymity: self-citations in third person [yes/no]
+arXiv entries to upgrade before camera-ready: [list]
+```
+
+## Artifact and submission package
+
+```text
+Main paper self-contained: [yes/no; what is only in the supplement]
+Supplementary index: [sections, and where each is referenced from]
+Code: [link state, license, README reproduces which tables, smoke test]
+Data: [link state, license, splits, datasheet, hosting plan]
+Models: [checkpoints, model card, license, release risk]
+Reproducibility record gaps: [what a stranger still could not rebuild]
+Checklist answers: [any that the paper does not actually support]
+Anonymity of artifacts: [filenames, metadata, git history, media]
+Open items at submission: [list]
 ```
 
 ## Venue targeting
