@@ -1,0 +1,127 @@
+% ---------------------------------------------------------------------------
+% Starter skeleton. Venue-neutral on purpose: replace `article` with the venue's
+% class file before you write a word, because the class decides the page budget
+% and the page budget decides the structure.
+%
+% The comments are the pipeline. Delete them as you fill each one in.
+% ---------------------------------------------------------------------------
+\documentclass{article}
+
+\usepackage{graphicx}
+\usepackage{booktabs}       % \toprule \midrule \bottomrule, and never a vertical rule
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[capitalize]{cleveref}
+
+% Shared figure styles: one place to restyle every diagram.
+\input{tikz-paper-styles}
+
+% Anonymous by default. De-anonymize at camera-ready, not before.
+\title{MethodName: Short Functional Description}
+\author{Anonymous Author(s)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% Seven elements, in this order, and nothing else:
+% 1 context  2 gap  3 insight  4 method  5 evidence (exact numbers)
+% 6 scope (where it does not apply)  7 artifacts, only if real.
+% A number here is worth a paragraph of adjectives.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+% Five moves: stakes, tension, insight, execution, evidence.
+% By the end of page 1 the reader knows: what the problem is, why it matters, why
+% it is hard, the key insight, what is new, and what evidence supports it.
+
+% Figure 1 goes here, on page 1. If you cannot draw the contribution, the thesis
+% is not sharp yet, and that is worth knowing before you write eight pages.
+\begin{figure}[t]
+  \centering
+  % \includegraphics[width=\columnwidth]{figures/fig-overview.pdf}
+  \caption{% Three to five sentences. What it shows, how to read it, what to
+  % conclude. Self-contained: a reader who reads only figures and captions should
+  % get the argument.
+  }
+  \label{fig:overview}
+\end{figure}
+
+\paragraph{Contributions.}
+% Concrete and parallel, each pointing at a section, table, or theorem.
+% Not "extensive experiments show effectiveness".
+\begin{itemize}
+  \item % What is new, measured against what, and where to check it.
+  \item
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+% Positioning, not bibliography. One paragraph per conceptual family: the shared
+% assumption, what it solves, what it leaves open for this setting. Name the
+% closest two to four works and the exact technical difference.
+
+\section{Problem Setup}
+\label{sec:setup}
+% Define every object before using it: inputs, outputs, spaces, objective, metric,
+% and what information is available at train and test time. Most "unfair
+% comparison" reviews trace back to a setup section that never said this.
+
+\section{Method}
+\label{sec:method}
+% Plain-language overview first, then the formalism. Say which components are new
+% and which are borrowed. State complexity and cost. For LLM or agentic methods,
+% give the prompts, decoding parameters, and evaluator definitions.
+
+\section{Experiments}
+\label{sec:experiments}
+% Open with the research questions, answer them in order, and let each subsection
+% start with the finding rather than the setup.
+
+\begin{table}[t]
+  \centering
+  \caption{% Dataset, metric with a direction arrow, setting, and what the reader
+  % should conclude. State what the interval is and over how many seeds.
+  }
+  \label{tab:main}
+  \begin{tabular}{lcc}
+    \toprule
+    Method & Accuracy (\%) $\uparrow$ & Latency (ms) $\downarrow$ \\
+    \midrule
+    Baseline & & \\
+    \midrule
+    Ours     & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Ablations}
+% One variable changed at a time, isolating the mechanism you claim causes the gain.
+
+\subsection{Limitations of the evaluation}
+% The stress tests you ran, and the artifact hypotheses they rule out.
+
+\section{Limitations}
+\label{sec:limitations}
+% Specific, not generic. Where it fails, which assumptions may not hold, what was
+% not evaluated. Some venues require this section and exclude it from the page
+% limit: check.
+
+\section{Conclusion}
+% What was shown, at the scope it was shown, and what it changes. No recap of the
+% paper, no new claims, no "in conclusion".
+
+% Ethics, broader impact, reproducibility, and the checklist go where the venue
+% says, in the form the venue specifies.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+\section{Implementation details}
+% Everything a stranger needs to rebuild the main result: dataset versions,
+% splits, preprocessing, hyperparameters including the untuned ones, seeds,
+% hardware, software versions, and the command that regenerates each table.
+
+\end{document}

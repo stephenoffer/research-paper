@@ -5,7 +5,7 @@ argument-hint: <figure directory | paper file | "design Figure 1 for <idea>"> [-
 
 # Paper figures
 
-Run Phase 6 of the `research-paper` skill, following
+Run Phase 8 of the `research-paper` skill, following
 `skills/research-paper/references/diagrams.md`.
 
 The user's request: $ARGUMENTS
@@ -13,7 +13,7 @@ The user's request: $ARGUMENTS
 ## If the request is to audit existing figures
 
 1. Run the checker:
-   `python3 skills/research-paper/scripts/check_figures.py <dir> --column-width 3.25`
+   `python3 "$RP/check_figures.py" <dir> --column-width 3.25`
    (use `--column-width 7.0` for full-width floats).
 2. Read the captions and the text that references each figure.
 3. For each figure, report: the question it answers, whether the caption is
@@ -35,3 +35,7 @@ The user's request: $ARGUMENTS
 Never invent data for a plot. If the numbers are not supplied, generate the figure
 scaffold with clearly marked placeholder values and say that the data must be
 substituted before use.
+
+> Script paths: `RP="${CLAUDE_PLUGIN_ROOT:-.}/skills/research-paper/scripts"`.
+> `CLAUDE_PLUGIN_ROOT` is set for an installed plugin; the fallback is the
+> repository root. See SKILL.md, "Running the checkers".

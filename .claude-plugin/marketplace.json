@@ -11,7 +11,7 @@
       "name": "research-paper",
       "source": "./",
       "description": "Plan, write, review, illustrate, and submit AI/ML research papers for NeurIPS, ICML, ICLR, CVPR, ACL, MLSys, TMLR, and comparable venues. Thirteen gated phases: framing and novelty, venue targeting, compliance, claim-evidence matrix, drafting, experiments, professional figures, reference integrity, critical self-review, a human-voice prose pass, and the artifact and submission package, plus rebuttal, camera-ready, and resubmission.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "author": {
         "name": "Stephen Offer"
       },

@@ -18,7 +18,7 @@ Usage:
     python3 check_paper.py paper/ --fail-on major
 
 Exit codes: 0 clean at the chosen threshold, 1 findings at or above it, 2 usage
-error. Standard library only.
+error or an input that could not be read. Standard library only.
 """
 
 from __future__ import annotations
@@ -32,6 +32,12 @@ import sys
 SEVERITIES = ("fatal", "major", "minor", "info")
 TEX_SUFFIXES = (".tex", ".ltx")
 TEXT_SUFFIXES = TEX_SUFFIXES + (".md", ".txt")
+
+# Guard rails. A paper source that exceeds these is either generated or corrupt,
+# and scanning it whole buys nothing.
+MAX_TEXT_BYTES = 20 * 1024 * 1024
+MAX_PDF_BYTES = 400 * 1024 * 1024
+MAX_INPUT_FILES = 500
 
 # --------------------------------------------------------------------------
 # Findings
@@ -68,9 +74,17 @@ COMMENT_RE = re.compile(r"(?<!\\)%.*$", re.MULTILINE)
 INPUT_RE = re.compile(r"\\(?:input|include|subfile)\s*\{([^}]+)\}")
 
 
-def read_text(path):
-    with open(path, "r", encoding="utf-8", errors="replace") as fh:
-        return fh.read()
+def read_text(path, limit=MAX_TEXT_BYTES):
+    """Read a text file defensively: never raise, never load an unbounded file.
+
+    Returns "" for anything unreadable (permissions, a directory, a dangling
+    symlink, a device node). The caller reports the absence, not a traceback.
+    """
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            return fh.read(limit)
+    except (OSError, ValueError):
+        return ""
 
 
 def strip_comments(text):
@@ -99,22 +113,35 @@ class Source:
         self._load(main_path)
 
     def _resolve(self, name):
+        name = name.strip()
+        # An \input{} target is data, not a command: refuse absolute paths and
+        # parent-directory escapes so a hostile source cannot pull in /etc/passwd.
+        if not name or os.path.isabs(name) or ".." in name.split(os.sep):
+            return None
         cand = name if os.path.splitext(name)[1] else name + ".tex"
         for base in (self.root, os.getcwd()):
             p = os.path.join(base, cand)
-            if os.path.isfile(p):
-                return p
+            try:
+                if os.path.isfile(p) and os.path.commonpath(
+                        [os.path.abspath(p), os.path.abspath(base)]) == os.path.abspath(base):
+                    return p
+            except (OSError, ValueError):
+                continue
         return None
 
     def _load(self, path, depth=0):
-        ap = os.path.abspath(path)
-        if ap in self._seen or depth > 6 or not os.path.isfile(ap):
+        try:
+            ap = os.path.abspath(path)
+        except (OSError, ValueError):
+            return
+        if (ap in self._seen or depth > 6 or len(self.files) >= MAX_INPUT_FILES
+                or not os.path.isfile(ap)):
             return
         self._seen.add(ap)
         raw = read_text(ap)
         self.files.append((path, raw))
         for name in INPUT_RE.findall(strip_comments(raw)):
-            child = self._resolve(name.strip())
+            child = self._resolve(name)
             if child:
                 self._load(child, depth + 1)
 
@@ -136,7 +163,7 @@ class Source:
 # Checks
 # --------------------------------------------------------------------------
 
-EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}")
 IDENTIFYING_HOSTS = (
     "github.com", "gitlab.com", "bitbucket.org", "huggingface.co",
     "drive.google.com", "dropbox.com", "colab.research.google.com",
@@ -161,7 +188,7 @@ PLACEHOLDER_RE = re.compile(
     re.IGNORECASE,
 )
 CITE_RE = re.compile(
-    r"\\(?:no)?cite[a-zA-Z]*\*?(?:\s*\[[^\]]*\])*\s*\{([^}]*)\}"
+    r"\\(?:no)?cite[a-zA-Z]{0,12}\*?(?:\s*\[[^\]]{0,400}\]){0,3}\s*\{([^}]{0,2000})\}"
 )
 BIB_ENTRY_RE = re.compile(r"@\w+\s*\{\s*([^,\s]+)\s*,")
 LABEL_RE = re.compile(r"\\label\s*\{([^}]*)\}")
@@ -185,7 +212,8 @@ HIDDEN_TEXT_RE = re.compile(
     re.IGNORECASE,
 )
 FLOAT_RE = re.compile(
-    r"\\begin\{(figure|table|algorithm)\*?\}(.*?)\\end\{\1\*?\}", re.DOTALL
+    r"\\begin\{(figure|table|algorithm)\*?\}(.{0,200000}?)\\end\{\1\*?\}",
+    re.DOTALL
 )
 
 
@@ -419,11 +447,19 @@ def check_comments(src, camera_ready):
 # --------------------------------------------------------------------------
 
 def pdf_page_count(data):
+    """Best effort. Compressed object streams hide the page objects, in which case
+    this returns None rather than a confidently wrong number."""
     n = len(re.findall(rb"/Type\s*/Page\b(?!s)", data))
     if n:
         return n
-    m = re.search(rb"/Count\s+(\d+)", data)
-    return int(m.group(1)) if m else None
+    m = re.search(rb"/Count\s+(\d{1,6})\b", data)
+    if not m:
+        return None
+    try:
+        count = int(m.group(1))
+    except ValueError:
+        return None
+    return count if 0 < count < 100000 else None
 
 
 def pdf_info_strings(data):
@@ -442,8 +478,24 @@ def pdf_info_strings(data):
 
 def check_pdf(path, page_limit, camera_ready):
     out = []
-    with open(path, "rb") as fh:
-        data = fh.read()
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read(MAX_PDF_BYTES)
+    except OSError as exc:
+        return [Finding("minor", "pdf-unreadable", "Could not read the PDF: %s" % exc,
+                        path, "Check the path and permissions.")]
+    if not data:
+        return [Finding("minor", "pdf-empty", "PDF file is empty.", path,
+                        "Rebuild it; an empty upload is a common deadline error.")]
+    if not data.startswith(b"%PDF"):
+        return [Finding("major", "pdf-invalid",
+                        "File does not start with %PDF, so it is not a valid PDF.", path,
+                        "Rebuild it, and upload the file the venue's site will render.")]
+    if re.search(rb"/Encrypt\b", data):
+        out.append(Finding("major", "pdf-encrypted",
+                           "PDF is encrypted, so page count, metadata, and font checks "
+                           "are unreliable and the venue's tooling may reject it.", path,
+                           "Submit an unencrypted PDF."))
     pages = pdf_page_count(data)
     if pages:
         out.append(Finding("info", "pdf-pages", "PDF has %d pages." % pages, path))
@@ -516,30 +568,44 @@ def venue_findings(venue, venues):
 
 
 def discover_inputs(paths):
-    tex, pdf = [], []
+    """Sort the arguments into text sources and PDFs. Unknown suffixes and
+    unreadable directories are skipped rather than fatal, and missing paths are
+    reported so a typo does not look like a clean run."""
+    tex, pdf, missing = [], [], []
     for p in paths:
         if os.path.isdir(p):
-            for name in sorted(os.listdir(p)):
+            try:
+                names = sorted(os.listdir(p))
+            except OSError:
+                missing.append(p)
+                continue
+            for name in names:
                 fp = os.path.join(p, name)
-                if name.endswith(TEX_SUFFIXES):
+                if not os.path.isfile(fp):
+                    continue
+                low = name.lower()
+                if low.endswith(TEX_SUFFIXES):
                     tex.append(fp)
-                elif name.endswith(".pdf"):
+                elif low.endswith(".pdf"):
                     pdf.append(fp)
-        elif p.endswith(".pdf"):
+        elif not os.path.exists(p):
+            missing.append(p)
+        elif p.lower().endswith(".pdf"):
             pdf.append(p)
-        elif p.endswith(TEXT_SUFFIXES):
+        elif p.lower().endswith(TEXT_SUFFIXES):
             tex.append(p)
-    return tex, pdf
+        else:
+            # An extensionless or unknown file: treat it as text rather than
+            # silently ignoring an argument the user clearly meant.
+            tex.append(p)
+    return tex, pdf, missing
 
 
 def pick_main(tex_files):
     """The file with \\documentclass wins; otherwise the first one."""
     for p in tex_files:
-        try:
-            if "\\documentclass" in read_text(p):
-                return p
-        except OSError:
-            continue
+        if "\\documentclass" in read_text(p):
+            return p
     return tex_files[0] if tex_files else None
 
 
@@ -551,11 +617,19 @@ def run(args):
         venue_limit, venue_notes = venue_findings(args.venue, venues)
         findings += venue_notes
 
-    tex_files, pdf_files = discover_inputs(args.paths)
+    tex_files, pdf_files, missing = discover_inputs(args.paths)
+    for p in missing:
+        findings.append(Finding("major", "input-missing",
+                                "No such file or directory: %s" % p, p,
+                                "Check the path. Nothing was checked for it."))
     main = pick_main(tex_files)
 
     if main:
         src = Source(main)
+        if not src.files or not any(raw.strip() for _, raw in src.files):
+            findings.append(Finding("major", "source-empty",
+                                    "Source file is empty or unreadable: %s" % main, main,
+                                    "Check the path and permissions."))
         findings += check_anonymity(src, args.camera_ready)
         findings += check_hidden_text(src)
         findings += check_placeholders(src)
@@ -564,15 +638,19 @@ def run(args):
         findings += check_floats(src)
         findings += check_template(src)
         findings += check_comments(src, args.camera_ready)
-    elif not pdf_files:
-        sys.stderr.write("no .tex, .md, or .pdf inputs found\n")
+    elif not pdf_files and not missing:
+        sys.stderr.write("no .tex, .md, or .pdf inputs found in: %s\n"
+                         % ", ".join(args.paths))
         return 2
 
     limit = args.page_limit or venue_limit
     for p in pdf_files:
         findings += check_pdf(p, limit, args.camera_ready)
 
-    return report(findings, args)
+    rc = report(findings, args)
+    # A path the caller asked for and we could not read means the run is
+    # incomplete. Exiting 0 there would read as "your paper is clean".
+    return 2 if missing else rc
 
 
 def report(findings, args):
@@ -580,6 +658,8 @@ def report(findings, args):
     findings.sort(key=lambda f: (order[f.severity], f.code, f.location))
     counts = {s: sum(1 for f in findings if f.severity == s) for s in SEVERITIES}
 
+    # --json wins over --quiet: a caller asking for machine-readable output wants
+    # the payload, and silently printing nothing is the worst of both.
     if args.json:
         print(json.dumps({"counts": counts,
                           "findings": [f.as_dict() for f in findings]}, indent=2))
@@ -619,6 +699,8 @@ def main(argv=None):
     ap.add_argument("--fail-on", choices=SEVERITIES, default="fatal",
                     help="lowest severity that sets a non-zero exit status")
     args = ap.parse_args(argv)
+    if args.page_limit is not None and args.page_limit <= 0:
+        ap.error("--page-limit must be a positive number of pages")
     if args.list_venues:
         venues = load_venues()
         if args.json:
@@ -637,5 +719,21 @@ def main(argv=None):
     return run(args)
 
 
+def _run_cli(fn, argv):
+    """Shared entry-point behavior: a broken pipe (piping into `head`) and a
+    Ctrl-C are normal ways to end a CLI run, not crashes."""
+    try:
+        return fn(argv)
+    except BrokenPipeError:
+        try:
+            sys.stdout.close()
+        except Exception:
+            pass
+        return 0
+    except KeyboardInterrupt:
+        sys.stderr.write("interrupted\n")
+        return 130
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_run_cli(main, None))

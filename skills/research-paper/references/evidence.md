@@ -88,6 +88,20 @@ against it explicitly.
 - **Report the negative results you found.** Selective reporting is the most
   common invisible flaw, and the honest version reads as confidence.
 
+Turn the rule into numbers with the bundled helper, which takes per-seed values as
+JSON or CSV and returns mean, spread, a bootstrap confidence interval, and whether a
+claimed gap survives resampling:
+
+```bash
+python3 "$RP/stats_summary.py" results.json --compare ours baseline
+python3 "$RP/stats_summary.py" results.json --paired --json    # same seeds both sides
+```
+
+It exits non-zero on a reporting problem: a single-seed headline, two seeds, or a
+difference whose interval includes zero. It deliberately does not print a p-value
+you can quote without thinking, and it says plainly that an interval bounds sampling
+noise, not fairness or generality.
+
 ## Leakage and contamination checks
 
 State explicitly which of these you controlled:

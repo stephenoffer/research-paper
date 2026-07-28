@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.3.0 — 2026-07-28
+
+Usability, robustness, and the coverage gaps found by stepping back.
+
+### Added
+
+- **Thirteen named modes** with a reference that says what each one needs and
+  returns ([`references/modes.md`](skills/research-paper/references/modes.md)),
+  plus `help`, `write`, and the rule to run the cheapest mode that answers the
+  question and say which one was picked.
+- **`references/structure.md`**: page budgets by venue length, the balance of prose
+  to figures to tables to equations, when each form is the right one, paragraph
+  density, the section arc, and a structural self-check.
+- **`references/marketability.md`**: naming a method, title craft, the one-sentence
+  pitch, the abstract's first sentence, Figure 1 as the shareable object,
+  findability, explaining the work afterward, and the line between legibility and
+  hype.
+- **Imagery craft in `diagrams.md`**: photographs and renders at print resolution,
+  qualitative grids with stated selection criteria and failures included, insets and
+  zoom callouts and annotation layers, montages, and why diagram-generator output
+  (Mermaid, SmartArt, Graphviz defaults, draw.io themes) reads as a slide dropped
+  into a paper.
+- **Word-level craft in `prose.md`**: sentence patterns for stating a result, a
+  mechanism, a scope limit, and a comparison; verb precision; hedging calibration.
+- **`scripts/stats_summary.py`**: per-seed results to mean, spread, bootstrap
+  confidence intervals, and whether a claimed gap survives resampling. Exits
+  non-zero on a single-seed headline or a difference inside the noise.
+- **`assets/starter/`**: a skeleton `main.tex` with the pipeline as comments, a
+  `refs.bib` with the conventions, a Makefile whose `check` target runs all three
+  checkers, a matplotlib figure at final column width, and a CI workflow to drop
+  into the paper's own repository.
+- **Journal and rolling-review revisions** in `rebuttal.md`, and **arXiv mechanics**
+  (category, license, v1 permanence, comments field) in `lifecycle.md`.
+- **`docs/pipeline.md`** and **`docs/failure-modes.md`**, so the README could shrink
+  to a front door.
+
+### Fixed
+
+- **A hang on long lines.** An unbounded quantifier before `@` made the email scan
+  quadratic; a 2 MB line never finished. Bounded, and verified linear to 8 MB.
+  Four more regexes had the same shape.
+- **Zip-bomb and memory guards**: bounded stream decompression, file-size caps,
+  entry and file count caps.
+- **`\input{}` path escape**: absolute paths and `..` are refused, so a source file
+  cannot pull in `/etc/passwd`.
+- **Silent success on a missing input.** A path that does not exist is now a finding
+  and exit code 2, because exiting 0 read as "your paper is clean".
+- **False positives** that would have got the tool turned off: `$a@b$` as an email,
+  a brace-protected `{BERT}` flagged for capitalization, a normal proceedings entry
+  called an unverified citation, `\cref`/`\Cref`/`\autoref` treated as broken
+  references, positive `\vspace` as a template hack.
+- **CLI contract**: `--column-width 0`, negative page limits, and a bad palette are
+  usage errors rather than tracebacks; piping into `head` no longer raises;
+  Ctrl-C exits 130; `--json` wins over `--quiet`.
+- **Empty, truncated, encrypted, and degenerate files** (PNG, JPEG, PDF, SVG, EPS,
+  BibTeX) report what they are instead of crashing or guessing.
+- **Stale phase numbers** in the command files, now enforced by a test.
+- **Script paths for an installed plugin**: commands resolve `${CLAUDE_PLUGIN_ROOT}`
+  rather than assuming the repository is the working directory.
+
+### Changed
+
+- README cut from 296 to 115 lines and reorganized around what to type; the detail
+  moved to `docs/pipeline.md`.
+- Tests grew from 29 to 106 across three suites: behavior, hostile input
+  (`test_robustness.py`), and repo consistency (`test_repo.py`, which catches
+  documentation drift).
+
 ## 0.2.0 — 2026-07-28
 
 Full-lifecycle coverage. The pipeline grew from nine phases to thirteen, adding the

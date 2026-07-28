@@ -3,7 +3,7 @@ name: research-paper
 description: Use when planning, writing, revising, reviewing, illustrating, or submitting an AI/ML research paper for NeurIPS, CVPR, ICML, ICLR, ICCV, ECCV, ACL, MLSys, TMLR, or another selective venue. Covers the whole lifecycle in thirteen gated phases: framing and novelty, venue targeting, compliance, thesis, claim-evidence matrix, drafting, experiments, professional figures, reference integrity, critical self-review, a human-voice prose pass, and the artifact and submission package, plus rebuttal, camera-ready, and resubmission.
 when_to_use: When the user has an idea, a draft, results looking for a story, reviewer comments, or an accepted paper heading to camera-ready. Also for acceptance audits ("is this ready?"), venue and deadline targeting, single-section rewrites, figure and table design, bibliography and citation checking, rebuttals, and deciding where to send a rejected paper. Not for: running experiments, or general technical writing with no venue.
 user-invokable: true
-argument-hint: <paper file or directory | pasted abstract | reviewer comments> [audit|revise|plan|section|figures|references|review|rebuttal|camera-ready|target|resubmit] [venue: neurips|icml|iclr|cvpr|acl|mlsys|tmlr|...]
+argument-hint: <paper file or directory | results | reviewer comments> [help|plan|target|write|revise|section|figures|references|review|audit|rebuttal|camera-ready|resubmit] [venue: neurips|icml|iclr|cvpr|acl|mlsys|tmlr|...]
 license: CC-BY-4.0
 ---
 
@@ -71,25 +71,37 @@ strips the machine signature out of the writing without touching a number
     answering a question the text cannot answer as quickly. Vector by default,
     readable at print size, honest axes.
 
-## Intake protocol
+## Modes
 
-On activation, classify the request into one mode. If the arguments carry enough
-information, proceed. Ask a clarifying question only when it blocks useful
-progress. Otherwise state your assumptions and produce the best usable output.
+Every request is one of thirteen modes. Pick one, **say which one you picked in a
+single line**, then run only its phases. Full detail for each, including what the
+user gets and what it needs from them, is in [`references/modes.md`](references/modes.md).
 
-| Mode | Trigger | Phases run |
+| Mode | Ask it looks like | Phases run |
 |---|---|---|
-| `audit` (default) | "review", "audit", "is this ready", "check" | 0, 3, 5, 8-10, 12 |
-| `revise` | "improve", "revise", "strengthen", "fix" | 0, 3-12 |
-| `plan` | an idea with no draft: "should I write this", "how do I frame", "what experiments" | 0-2, 5, 7 |
-| `section` | names a section: abstract, intro, related work, method, experiments, limitations | 0, 4-6, 11 |
+| `help` | "what can you do", "modes" | none: list the modes and stop |
+| `plan` | "is there a paper here", "how do I frame this" | 0-2, 5, 7 |
+| `target` | "where should I submit", "which deadline" | 0-2 |
+| `write` | "write this up", "draft the paper from these results" | 0, 3-12 |
+| `revise` | "improve", "strengthen", "fix", "polish" | 0, 3-12 |
+| `section` | names a section: abstract, intro, related work, method, limitations | 0, 4-6, 11 |
 | `figures` | "figure", "diagram", "plot", "table", "Figure 1" | 0, 8, 12 |
-| `references` | "citations", "bibliography", "check my references", "did I miss related work" | 0, 9 |
-| `review` | "critique", "red team", "reviewer objections", "will this get in" | 0, 3, 5, 9-10 |
-| `rebuttal` | reviewer comments supplied, "respond", "author response" | 0, 5, 10-11 |
-| `camera-ready` | "accepted", "final version", "camera-ready" | 0, 3, 8-9, 11-12 |
-| `target` | "where should I submit", "which venue", "which deadline" | 0-2 |
-| `resubmit` | "rejected", "resubmit", "where do I send it next" | 0, 2, 5, 10 |
+| `references` | "citations", "bibliography", "did I miss related work" | 0, 9 |
+| `review` | "critique", "red team", "will this get in" | 0, 3, 5, 9-10 |
+| `audit` (default) | "is this ready", "check", a file with no other signal | 0, 3, 5, 8-10, 12 |
+| `rebuttal` | reviews pasted, "respond", "author response" | 0, 5, 10-11 |
+| `camera-ready` | "accepted", "final version" | 0, 3, 8-9, 11-12 |
+| `resubmit` | "rejected", "where do I send it next" | 0, 2, 5, 10 |
+
+Three rules for choosing:
+
+1. **Cheapest mode that answers the question.** Someone asking "is my abstract
+   okay?" gets `section`, not the full pipeline. Name the bigger mode as the
+   optional next step.
+2. **Say what you are about to do**, in one line, before doing it. `revise` and
+   `write` are long; the user should know that before you start.
+3. **Ask only when the answer changes the work.** Otherwise state the assumption
+   (venue, mode, register) and proceed.
 
 Inputs to gather or infer:
 
@@ -107,6 +119,22 @@ read the main `.tex`, the bibliography, and the figure sources; treat a raw
 abstract as paper content; treat pasted reviews as `rebuttal` mode. If the venue is
 unstated, infer it from the template in the source or from the content, then say
 which you assumed.
+
+## Running the checkers
+
+The scripts live inside this plugin. Resolve their directory once, so the commands
+work whether the plugin was installed through the marketplace or the repo was
+cloned into a project:
+
+```bash
+RP="${CLAUDE_PLUGIN_ROOT:-.}/skills/research-paper/scripts"
+python3 "$RP/check_paper.py" paper/main.tex --venue neurips
+```
+
+`CLAUDE_PLUGIN_ROOT` is set when the skill runs as an installed plugin; the
+fallback is the repository root. If neither resolves, find the scripts once with
+`find . -name check_paper.py` and use that path. Every script is read-only, takes
+`--json` and `--fail-on`, and prints a line saying what it cannot see.
 
 ## The acceptance standard
 
@@ -177,7 +205,7 @@ Load [`references/targeting.md`](references/targeting.md) and the profiles in
 [`assets/venues.json`](assets/venues.json).
 
 ```bash
-python3 skills/research-paper/scripts/check_paper.py --list-venues
+python3 "$RP/check_paper.py" --list-venues
 ```
 
 Score candidate venues on topic fit, evidence fit, novelty bar, format fit, and
@@ -217,13 +245,12 @@ concrete fix, before anything else in the response.
 Run the deterministic checker for the mechanical half:
 
 ```bash
-python3 skills/research-paper/scripts/check_paper.py paper/main.tex \
-    --venue neurips --json
+python3 "$RP/check_paper.py" paper/main.tex --venue neurips --json
 ```
 
 It flags anonymity leaks, placeholder markers, `\cite` keys missing from the `.bib`,
 uncited bibliography entries, figures and tables that are never referenced, broken
-`\ref` targets, and TODO comments. It cannot judge novelty or fairness. Read
+`\ref` targets, and leftover editing markers. It cannot judge novelty or fairness. Read
 [`references/venues.md`](references/venues.md) for the per-venue rules the script
 does not encode.
 
@@ -240,7 +267,13 @@ conclusion. Divergence between them is the most common structural defect in a
 rejected paper. Positioning work (closest prior work, the exact difference, the
 comparison table) belongs here too, before drafting.
 
-**Gate:** one thesis sentence that all four surfaces express without contradiction.
+Positioning also decides whether the paper gets read after it is accepted: the
+name, the title, the one-sentence pitch, and the abstract's first sentence are what
+reviewers bid on and what readers repeat. Craft and the line between legibility and
+hype: [`references/marketability.md`](references/marketability.md).
+
+**Gate:** one thesis sentence that all four surfaces express without contradiction,
+and a pitch sentence a colleague can repeat after hearing it once.
 
 ### Phase 5 — Claim-evidence matrix
 
@@ -266,6 +299,13 @@ Write or repair the sections. Structure, moves, and section-by-section rules are
 seven-element abstract, the five-move introduction, related work as positioning,
 problem setup, method, theory, limitations, and ethics.
 
+Before writing, budget the pages and decide the balance of content types:
+experiments plus analysis is the largest block, prose carries the argument, figures
+carry anything spatial or comparative, tables carry exact numbers, and every one of
+them is narrated rather than merely referenced. Page budgets by venue length,
+content-type ratios, paragraph density, the section arc, and the structural
+self-check: [`references/structure.md`](references/structure.md).
+
 Two rules that matter more than the rest. Contributions are concrete and parallel,
 each with a pointer ("We evaluate on 7 long-context benchmarks and show a 12-18%
 absolute gain over retrieval-augmented baselines at matched inference cost;
@@ -273,6 +313,11 @@ ablations isolate the gain to the verifier-guided memory update"), not vague
 ("extensive experiments show effectiveness"). And related work is organized by
 conceptual family, naming the closest two to four works and the exact difference,
 never as a chronological bibliography.
+
+Starting a paper from nothing: [`assets/starter/`](assets/starter/) has a skeleton
+`main.tex` with the pipeline as comments, a `refs.bib` with the conventions, a
+Makefile whose `check` target runs all three checkers, a matplotlib figure at final
+column width, and a CI workflow to drop into the paper's own repository.
 
 **Gate:** a reader reaching the end of page 1 knows the problem, why it is hard,
 the key insight, what is new, and what evidence supports it.
@@ -285,6 +330,15 @@ each component; sensitivity to hyperparameters, scale, or noise; efficiency
 numbers; robustness or OOD when the claim implies generality; statistical
 reliability across seeds; qualitative analysis showing mechanism and failure;
 error analysis; reproducibility detail.
+
+Turn "report variance" into an actual number before writing the table:
+
+```bash
+python3 "$RP/stats_summary.py" results.json --compare ours baseline
+```
+
+It returns mean, spread, a bootstrap CI, and whether the gap survives resampling,
+and it exits non-zero on a single-seed headline or a difference inside the noise.
 
 Do not claim state of the art unless the comparison is complete, fair, and current.
 When compute or data prevent a fair comparison, say so and scope the claim to what
@@ -323,6 +377,13 @@ The short version:
 - **Tables use `booktabs`**, no vertical rules, aligned decimals, one bolded best
   value per column, and no bolding of statistically indistinguishable results
   unless the tie is explained.
+- **Imagery is its own craft.** Qualitative grids vary one thing per axis, state
+  their selection criterion, and include failures. Insets, zoom callouts, and
+  arrows go in an editable vector layer over the image, never flattened in.
+- **Diagram-generator output is not a paper figure.** Mermaid, Graphviz defaults,
+  SmartArt, and draw.io themes carry a house style that reads as a slide dropped
+  into a paper. Think in them if you like, then redraw in TikZ or a vector editor
+  with the paper's fonts and palette.
 
 Two assets ship with this skill so the output looks consistent from the first
 draft: [`assets/tikz-paper-styles.tex`](assets/tikz-paper-styles.tex), a shared
@@ -333,8 +394,7 @@ to two-column paper geometry.
 Check the built figures mechanically:
 
 ```bash
-python3 skills/research-paper/scripts/check_figures.py paper/figures/ \
-    --column-width 3.25
+python3 "$RP/check_figures.py" paper/figures/ --column-width 3.25
 ```
 
 It reports raster figures that should be vector, DPI below the print threshold,
@@ -352,8 +412,8 @@ A fabricated citation ends the paper's credibility in one sentence, and most ven
 treat it as misconduct. Load [`references/citations.md`](references/citations.md).
 
 ```bash
-python3 skills/research-paper/scripts/check_references.py refs.bib paper/main.tex
-python3 skills/research-paper/scripts/check_references.py refs.bib --list-unverifiable
+python3 "$RP/check_references.py" refs.bib paper/main.tex
+python3 "$RP/check_references.py" refs.bib --list-unverifiable
 ```
 
 The checker handles hygiene: duplicate keys, missing fields, `et al.` collapsed into
@@ -422,8 +482,8 @@ diction last.
 
 ```bash
 # baseline, then rewrite, then confirm the delta
-python3 skills/human-voice/scripts/detect_ai_prose.py --register academic paper/main.tex
-python3 skills/human-voice/scripts/detect_ai_prose.py --baseline before.tex after.tex
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/human-voice/scripts/detect_ai_prose.py" --register academic paper/main.tex
+python3 "${CLAUDE_PLUGIN_ROOT:-.}/skills/human-voice/scripts/detect_ai_prose.py" --baseline before.tex after.tex
 ```
 
 Paper-specific invariants on top of the skill's own list: every number, unit, and

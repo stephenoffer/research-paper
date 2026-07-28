@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import binascii
+import json
 import os
 import struct
 import sys
@@ -22,6 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "skills", "research-paper", "scripts"))
 import check_figures as cf      # noqa: E402
 import check_paper as cp        # noqa: E402
 import check_references as cr   # noqa: E402
+import stats_summary as ss     # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -324,6 +326,71 @@ class VenueRegistryTest(unittest.TestCase):
 
     def test_list_venues_exits_clean(self):
         self.assertEqual(cp.main(["--list-venues", "--quiet"]), 0)
+
+
+class StatsSummaryTest(unittest.TestCase):
+    def write_json(self, d, obj):
+        p = os.path.join(d, "r.json")
+        with open(p, "w") as fh:
+            json.dump(obj, fh)
+        return p
+
+    def test_summary_numbers(self):
+        s = ss.summarize([10.0, 12.0, 14.0])
+        self.assertAlmostEqual(s["mean"], 12.0)
+        self.assertAlmostEqual(s["std"], 2.0)
+        self.assertEqual(s["n"], 3)
+        self.assertLessEqual(s["ci_low"], s["mean"])
+        self.assertGreaterEqual(s["ci_high"], s["mean"])
+
+    def test_bootstrap_is_deterministic(self):
+        v = [1.0, 2.0, 3.0, 4.0, 5.0]
+        self.assertEqual(ss.bootstrap_ci(v), ss.bootstrap_ci(v))
+
+    def test_clear_win_excludes_zero(self):
+        c = ss.compare([72.1, 71.8, 73.0, 72.4, 72.9], [61.2, 60.9, 61.5, 61.0, 61.8])
+        self.assertTrue(c["excludes_zero"])
+        self.assertGreater(c["diff"], 10)
+
+    def test_noisy_gap_includes_zero(self):
+        c = ss.compare([72.1, 70.8, 73.0], [71.9, 71.2, 72.4])
+        self.assertFalse(c["excludes_zero"])
+
+    def test_paired_requires_equal_lengths(self):
+        with self.assertRaises(ValueError):
+            ss.compare([1.0, 2.0, 3.0], [1.0, 2.0], paired=True)
+
+    def test_single_seed_is_a_reporting_problem(self):
+        sev, msg = ss.seed_warning(1)
+        self.assertEqual(sev, "fatal")
+        self.assertEqual(ss.seed_warning(5)[0], None)
+
+    def test_csv_and_json_agree(self):
+        with tempfile.TemporaryDirectory() as d:
+            j = self.write_json(d, {"ours": [1.0, 2.0], "base": [3.0, 4.0]})
+            c = os.path.join(d, "r.csv")
+            with open(c, "w") as fh:
+                fh.write("method,seed,value\nours,1,1.0\nours,2,2.0\nbase,1,3.0\nbase,2,4.0\n")
+            self.assertEqual(ss.load(j), ss.load(c))
+
+    def test_bad_input_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, content in [("a.json", "{not json"), ("b.json", "[1,2,3]"),
+                                  ("c.csv", "a,b\n1,2\n"), ("d.json", "")]:
+                p = os.path.join(d, name)
+                with open(p, "w") as fh:
+                    fh.write(content)
+                self.assertEqual(ss.main([p, "--quiet"]), 2, name)
+
+    def test_exit_code_flags_reporting_problems(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = self.write_json(d, {"a": [1.0, 1.1, 1.0, 1.05, 1.02],
+                                       "b": [5.0, 5.1, 5.0, 5.05, 5.02]})
+            self.assertEqual(ss.main([good, "--quiet"]), 0)
+            thin = os.path.join(d, "thin.json")
+            with open(thin, "w") as fh:
+                json.dump({"a": [1.0], "b": [2.0]}, fh)
+            self.assertEqual(ss.main([thin, "--quiet"]), 1)
 
 
 if __name__ == "__main__":

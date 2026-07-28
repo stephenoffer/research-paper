@@ -17,7 +17,7 @@ Usage:
     python3 check_references.py refs.bib --list-unverifiable    # what to check by hand
 
 Exit codes: 0 clean at the chosen threshold, 1 findings at or above it, 2 usage
-error. Standard library only.
+error or an input that could not be read. Standard library only.
 """
 
 from __future__ import annotations
@@ -29,6 +29,20 @@ import re
 import sys
 
 SEVERITIES = ("fatal", "major", "minor", "info")
+
+# Guard rails. A bibliography past these bounds is generated or corrupt.
+MAX_BIB_BYTES = 20 * 1024 * 1024
+MAX_ENTRIES = 20000
+MAX_TEX_BYTES = 20 * 1024 * 1024
+
+
+def read_text(path, limit=MAX_BIB_BYTES):
+    """Read without raising and without unbounded memory use."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            return fh.read(limit)
+    except (OSError, ValueError):
+        return None
 
 # Fields a reader needs to find the work again.
 REQUIRED_FIELDS = {
@@ -52,9 +66,11 @@ CAPS_AT_RISK = (
 )
 
 ARXIV_RE = re.compile(r"arxiv", re.IGNORECASE)
-DOI_RE = re.compile(r"10\.\d{4,9}/\S+")
+DOI_RE = re.compile(r"10\.\d{4,9}/\S{1,200}")
 YEAR_RE = re.compile(r"\b(1[89]\d{2}|20\d{2})\b")
-CITE_RE = re.compile(r"\\(?:no)?cite[a-zA-Z]*\*?(?:\s*\[[^\]]*\])*\s*\{([^}]*)\}")
+CITE_RE = re.compile(
+    r"\\(?:no)?cite[a-zA-Z]{0,12}\*?(?:\s*\[[^\]]{0,400}\]){0,3}\s*\{([^}]{0,2000})\}"
+)
 
 
 class Finding:
@@ -80,6 +96,8 @@ def parse_bib(text):
     """Yield {key, type, fields, line} for each entry. Brace-balanced scan."""
     entries = []
     for m in re.finditer(r"@(\w+)\s*\{", text):
+        if len(entries) >= MAX_ENTRIES:
+            break
         etype = m.group(1).lower()
         if etype in ("comment", "preamble", "string"):
             continue
@@ -259,8 +277,13 @@ def check_usage(tex_paths, entries, path):
     defined = {e["key"] for e in entries}
     cited = set()
     for tp in tex_paths:
-        with open(tp, "r", encoding="utf-8", errors="replace") as fh:
-            text = re.sub(r"(?<!\\)%.*$", "", fh.read(), flags=re.MULTILINE)
+        raw = read_text(tp, MAX_TEX_BYTES)
+        if raw is None:
+            out.append(Finding("minor", "tex-unreadable",
+                               "Could not read the source: %s" % tp, tp,
+                               "Citation usage was not checked against it."))
+            continue
+        text = re.sub(r"(?<!\\)%.*$", "", raw, flags=re.MULTILINE)
         for m in CITE_RE.finditer(text):
             cited.update(k.strip() for k in m.group(1).split(",") if k.strip())
     if not tex_paths:
@@ -309,21 +332,24 @@ def unverifiable_list(entries):
 # --------------------------------------------------------------------------
 
 def gather(paths):
-    bibs, texs = [], []
+    bibs, texs, missing = [], [], []
     for p in paths:
         if os.path.isdir(p):
-            for root, _dirs, names in os.walk(p):
+            for root, dirs, names in os.walk(p, onerror=lambda e: None):
+                dirs[:] = [d for d in sorted(dirs) if not d.startswith(".")]
                 for n in sorted(names):
                     fp = os.path.join(root, n)
                     if n.endswith(".bib"):
                         bibs.append(fp)
                     elif n.endswith((".tex", ".ltx")):
                         texs.append(fp)
-        elif p.endswith(".bib"):
+        elif not os.path.exists(p):
+            missing.append(p)
+        elif p.lower().endswith(".bib"):
             bibs.append(p)
-        elif p.endswith((".tex", ".ltx")):
+        elif p.lower().endswith((".tex", ".ltx")):
             texs.append(p)
-    return bibs, texs
+    return bibs, texs, missing
 
 
 def report(findings, args):
@@ -362,19 +388,35 @@ def main(argv=None):
     ap.add_argument("--fail-on", choices=SEVERITIES, default="fatal")
     args = ap.parse_args(argv)
 
-    bibs, texs = gather(args.paths)
+    bibs, texs, missing = gather(args.paths)
     if not bibs:
-        sys.stderr.write("no .bib files found\n")
+        sys.stderr.write("no .bib files found in: %s\n" % ", ".join(args.paths))
+        if missing:
+            sys.stderr.write("these paths do not exist: %s\n" % ", ".join(missing))
         return 2
 
     findings, all_entries = [], []
     for path in bibs:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            entries = parse_bib(fh.read())
+        raw = read_text(path)
+        if raw is None:
+            findings.append(Finding("major", "bib-unreadable",
+                                    "Could not read the bibliography: %s" % path, path,
+                                    "Check the path and permissions."))
+            continue
+        entries = parse_bib(raw)
+        if not entries and raw.strip():
+            findings.append(Finding("minor", "bib-unparsed",
+                                    "No BibTeX entries found in a non-empty file.", path,
+                                    "Check that it is a .bib file and the entries are "
+                                    "brace-balanced."))
         all_entries += entries
         findings += check_collection(entries, path)
         for e in entries:
             findings += check_entry(e, path)
+    for p in missing:
+        findings.append(Finding("major", "input-missing",
+                                "No such file or directory: %s" % p, p,
+                                "Check the path. Nothing was checked for it."))
     findings += check_usage(texs, all_entries, bibs[0])
 
     if args.list_unverifiable:
@@ -388,8 +430,25 @@ def main(argv=None):
               "venue, year, and that it supports the claim it is attached to.")
         return 0
 
-    return report(findings, args)
+    rc = report(findings, args)
+    return 2 if missing else rc
+
+
+def _run_cli(fn, argv):
+    """Shared entry-point behavior: a broken pipe (piping into `head`) and a
+    Ctrl-C are normal ways to end a CLI run, not crashes."""
+    try:
+        return fn(argv)
+    except BrokenPipeError:
+        try:
+            sys.stdout.close()
+        except Exception:
+            pass
+        return 0
+    except KeyboardInterrupt:
+        sys.stderr.write("interrupted\n")
+        return 130
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_run_cli(main, None))

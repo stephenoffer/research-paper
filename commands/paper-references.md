@@ -12,8 +12,9 @@ The user's request: $ARGUMENTS
 
 1. Run the checker for the mechanical layer:
    ```bash
-   python3 skills/research-paper/scripts/check_references.py refs.bib paper/main.tex
-   python3 skills/research-paper/scripts/check_references.py refs.bib --list-unverifiable
+   RP="${CLAUDE_PLUGIN_ROOT:-.}/skills/research-paper/scripts"
+   python3 "$RP/check_references.py" refs.bib paper/main.tex
+   python3 "$RP/check_references.py" refs.bib --list-unverifiable
    ```
 2. **Verify existence** for every entry on the unverifiable list, and for anything
    you did not personally read: exact title, author list, venue, and year. Anything

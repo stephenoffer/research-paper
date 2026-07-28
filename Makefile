@@ -6,15 +6,17 @@ HV_DIR  := skills/human-voice
 LINTER  := $(HV_DIR)/scripts/detect_ai_prose.py
 
 help:
-	@echo "test              run the checker test suite (standard library only)"
+	@echo "test              run all three test suites (standard library only)"
 	@echo "check-self        run both checkers against the bundled fixtures"
 	@echo "lint-prose        run the vendored human-voice linter on this repo's docs"
 	@echo "sync-human-voice  re-vendor skills/human-voice from upstream"
 	@echo "all               test + check-self"
 
-# Correctness suite for check_paper.py and check_figures.py.
+# Behavior, hostile input, and repo consistency.
 test:
 	$(PY) tests/test_checks.py
+	$(PY) tests/test_robustness.py
+	$(PY) tests/test_repo.py
 
 # The checkers, run against the fixtures: the bad paper must fail, the clean one pass.
 check-self:

@@ -111,6 +111,55 @@ The academic profile is not the marketing profile with longer words. Keep:
 
 <!-- human-voice: ignore-end -->
 
+## Word-level craft
+
+Below the structural tells is the sentence, and papers are judged on a small number
+of recurring sentence types. Get these patterns right and the prose stops being
+noticeable, which is the goal.
+
+**Stating a result.** Name the setting, the direction, and the size, and say what
+was held fixed.
+
+- Weak: "Our method significantly outperforms the baseline."
+- Better: "On LongBench-QA, accuracy rises from 61.2 to 72.4 under matched inference
+  cost (Table 1)."
+
+**Stating a mechanism.** The verb carries the claim, so choose it for the strength
+of evidence you have: *causes* and *because* need an ablation; *is associated with*
+and *suggests* do not.
+
+- "The gain concentrates above 32k tokens, which suggests the bottleneck is
+  retrieval recall rather than reasoning capacity."
+
+**Scoping a claim.** Put the limit in the same sentence, not a paragraph later.
+
+- "This holds for the three English benchmarks we evaluate; we did not test
+  multilingual settings."
+
+**Comparing to prior work.** Name the difference at the mechanism level, and be fair.
+
+- Weak: "Unlike prior work, our method is more effective."
+- Better: "Prior gating schemes use a fixed confidence threshold; ours learns the
+  gate from verifier agreement, which is what removes the tuning per dataset."
+
+**Precision in verbs.** *Improves, reduces, matches, degrades, fails, holds* say
+things. *Leverages, utilizes, facilitates, enhances, addresses* mostly do not.
+Prefer the verb that names the actual operation: "we cache the encoder states"
+beats "we leverage caching mechanisms".
+
+**Naming things once.** Introduce a term in the sentence that first needs it,
+define it in the same sentence, and never rotate synonyms for variety. The reader
+is tracking objects; renaming one is a bug, not a style.
+
+**Numbers in prose.** Match the table exactly, including significant digits. Write
+"12 to 18 points" rather than "12-18%" when the unit is percentage points, since
+those are different quantities and reviewers notice.
+
+**Hedging calibration.** Three levels, used deliberately: *shows* when the evidence
+is direct, *suggests* when it is indirect or partial, *may* when it is a hypothesis
+you are naming rather than testing. Stacking them ("may potentially suggest") reads
+as evasion; using the wrong one reads as overclaiming.
+
 ## Section-specific notes
 
 - **Abstract**: the densest text in the paper and the most damaged by filler. Every

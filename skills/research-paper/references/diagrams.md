@@ -209,6 +209,93 @@ change the diagram instead of redrawing it.
 - JPEG for anything with text or lines: the compression artifacts are visible.
 - Bitmap fonts, or text rendered as an image.
 
+## Photographs, renders, and qualitative grids
+
+Not every figure is a plot. Papers in vision, robotics, graphics, and generative
+modeling live or die on imagery, and imagery has its own craft.
+
+**Preparing the image itself:**
+
+- **Resolution at print size, not on screen.** 300 DPI at the printed width is the
+  floor, 600 for anything with fine structure. A 512x512 sample printed 1.6 inches
+  wide is 320 DPI; the same sample across a full column is 158 DPI and looks soft.
+- **PNG for anything rendered or synthetic**, JPEG only for photographs, and then at
+  high quality. JPEG artifacts around text and edges are visible in print and read
+  as carelessness.
+- **Crop hard.** Show the part that carries the claim. A full frame where the
+  interesting region is 10% of the pixels wastes the space and the reader's time.
+- **Keep one aspect ratio across a grid**, and one scale bar convention if physical
+  size matters.
+- **Do not upscale.** An interpolated image looks worse than a smaller honest one.
+- **Color-manage deliberately.** sRGB, embedded, no surprises at the printer.
+
+**Qualitative grids** (the standard figure for "what does it actually produce"):
+
+- **One variable per axis.** Rows are methods, columns are inputs, or the reverse,
+  but never both mixed.
+- **Same input across the row**, so the comparison is real.
+- **State the selection criterion in the caption**: random sample, first N of the
+  test set, or hand-picked and labeled as such. A grid with no stated criterion is
+  read as cherry-picked, because it usually is.
+- **Include failures.** A grid of only successes is the single most common reason a
+  vision reviewer stops trusting a paper. Give failures their own row or their own
+  figure and discuss them.
+- **Label rows and columns outside the grid**, not on top of the images.
+- **Tight, even gutters**, and no drop shadows or rounded corners.
+
+**Annotating an image** so it argues rather than illustrates:
+
+- **Insets and zoom callouts**: draw the source box on the full image, connect it to
+  the magnified inset with two lines, and use the same accent color for both. Keep
+  the inset border thin and the magnification factor stated.
+- **Arrows and circles** to point at what matters, in one accent color, with a
+  consistent stroke weight. Two or three per image, not ten.
+- **Text on images** needs a background plate or an outline to stay legible on any
+  underlying content, and still obeys the 7pt floor.
+- **Difference maps** beat side-by-side comparisons when the change is subtle. State
+  the color mapping and its range.
+- **Keep the annotation layer editable**: annotate in TikZ over `\includegraphics`,
+  or in the vector editor, never by flattening text into the raster.
+
+**Montages and composites.** Build them with a layout tool that gives exact control
+(TikZ, `subcaption`, or a vector editor), not by pasting into a slide and
+screenshotting. Every subfigure gets its own label so the text can point at it.
+
+## Tools, and what looks unprofessional
+
+The tooling choice shows in the output more than authors expect.
+
+**What reads as professional:** TikZ and PGFPlots (typography matches the paper
+exactly), matplotlib with a style sheet, Inkscape or Illustrator for hand-drawn
+vector work, and Blender or a domain renderer for 3D. What they share is vector
+output, controlled typography, and a consistent palette.
+
+**What reads as unfinished**, and why:
+
+- **Diagram-generator output pasted in as-is.** Mermaid, Graphviz defaults,
+  draw.io's default theme, PowerPoint SmartArt, and Google Drawings all have a
+  recognizable house style: fixed pastel fills, drop shadows, rounded rectangles,
+  Arial or Helvetica against your Computer Modern body text, and arrowheads that
+  match nothing else in the paper. A reviewer registers it as a slide dropped into a
+  paper. **Mermaid in particular is a documentation tool, not a figure tool**: it
+  has no control over size, typography, or layout, and it renders as raster in most
+  pipelines. Use these tools to think, then redraw the result in TikZ or a vector
+  editor with the paper's fonts and palette.
+- **Screenshots of anything**: plots, notebooks, terminals, slides, other papers.
+  Regenerate the artifact instead.
+- **Clip art, stock icons, and cartoon mascots.** A robot icon next to "LLM" adds
+  nothing and signals that the figure had no better content.
+- **Default color cycles from a plotting library**, unchanged, differing between
+  figures in the same paper.
+- **Mixed fonts across figures**, which happens automatically when three co-authors
+  use three tools.
+- **Gradient fills, 3D bars, drop shadows, beveled boxes**: chart junk that costs
+  ink and adds no information.
+
+The test: put all your figures on one screen at thumbnail size. If they do not look
+like they came from the same paper, they do not look professional, whatever the
+individual quality.
+
 ## Tables
 
 Tables are figures made of numbers. Same standard.

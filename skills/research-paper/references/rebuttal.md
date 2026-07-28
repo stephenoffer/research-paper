@@ -89,6 +89,27 @@ is still a contribution, or withdraw and fix it properly. Arguing around a genui
 flaw wastes the rebuttal and damages credibility with the area chair, who reads
 every response.
 
+## Journal and rolling-review revisions
+
+TMLR, JMLR, and journals work differently from a conference rebuttal, and the
+differences matter.
+
+- **You get more than one round.** Answer completely rather than triaging to fit a
+  length limit, and expect the reviewers to check whether you did what you said.
+- **Write a point-by-point response letter.** Quote each comment, then answer it,
+  then say exactly what changed in the paper and where ("Sec. 4.2, second
+  paragraph"). Reviewers should never have to hunt for the change.
+- **Ship a marked-up revision** alongside the clean one when the venue allows it,
+  with the changes visibly highlighted.
+- **Disagreement is allowed** if it is argued. In a conference rebuttal you rarely
+  have space to push back; in a revision you do, and a well-argued refusal to make a
+  change is normal.
+- **Novelty is not the bar at TMLR.** The criteria are that the claims are supported
+  and the paper is clear, so an objection framed as "not exciting enough" is out of
+  scope and can be answered by pointing at the venue's own criteria, politely.
+- **Track every promise.** A revision cycle spanning months loses commitments unless
+  they are in a list you check before resubmitting.
+
 ## After the rebuttal
 
 For OpenReview venues, the discussion continues. Keep answering, keep it short, and

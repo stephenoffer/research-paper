@@ -1,0 +1,48 @@
+# Drop this into .github/workflows/ in your paper repository.
+#
+# It runs the plugin's checks on every push, so anonymity leaks, broken citation
+# keys, unreferenced figures, and illegible text are caught while there is time to
+# fix them. Nothing here needs the paper to build, except the page-count check.
+
+name: paper checks
+
+on: [push, pull_request]
+
+env:
+  VENUE: neurips          # set your target venue
+  COLUMN_WIDTH: "3.25"    # inches; 7.0 for full-width floats
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The plugin, for its checkers. Pin a tag once you have one you like.
+      - name: Fetch the checkers
+        run: git clone --depth 1 https://github.com/stephenoffer/research-paper.git .rp
+
+      - name: Compliance and anonymity
+        run: python3 .rp/skills/research-paper/scripts/check_paper.py main.tex --venue "$VENUE"
+
+      - name: Bibliography integrity
+        run: python3 .rp/skills/research-paper/scripts/check_references.py refs.bib main.tex
+
+      - name: Figure legibility and color
+        run: |
+          python3 .rp/skills/research-paper/scripts/check_figures.py figures/ \
+            --column-width "$COLUMN_WIDTH"
+
+      # Optional: build the PDF and check the page count against the venue limit.
+      - name: Build and check page count
+        run: |
+          sudo apt-get update && sudo apt-get install -y texlive-latex-extra latexmk
+          latexmk -pdf -halt-on-error main.tex
+          python3 .rp/skills/research-paper/scripts/check_paper.py main.pdf --venue "$VENUE"
+
+      # Tighten this to --fail-on major once the paper is clean, so score-impacting
+      # problems break the build rather than scrolling past.

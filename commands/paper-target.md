@@ -15,7 +15,8 @@ The user's request: $ARGUMENTS
    no draft, run the framing questions from `references/ideation.md` first.
 2. List the candidate venues:
    ```bash
-   python3 skills/research-paper/scripts/check_paper.py --list-venues
+   RP="${CLAUDE_PLUGIN_ROOT:-.}/skills/research-paper/scripts"
+   python3 "$RP/check_paper.py" --list-venues
    ```
 3. Score each candidate 1 to 5 on topic fit, evidence fit, novelty bar, format fit,
    and timing. Show the scores, not just the conclusion.

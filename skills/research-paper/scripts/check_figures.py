@@ -39,6 +39,12 @@ MIN_DPI = 300.0       # print threshold for raster content
 VECTOR_EXT = (".pdf", ".eps", ".ps", ".svg")
 RASTER_EXT = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff")
 
+# Guard rails against files that are hostile rather than merely large.
+MAX_FILE_BYTES = 400 * 1024 * 1024   # refuse to slurp more than this
+MAX_STREAM_BYTES = 64 * 1024 * 1024  # per decompressed PDF stream (zip-bomb guard)
+MAX_STREAMS = 4000                   # streams inspected per PDF
+MAX_FILES = 5000                     # figures inspected per run
+
 
 class Finding:
     __slots__ = ("severity", "code", "message", "location", "fix")
@@ -191,13 +197,24 @@ def check_palette(colors, location=""):
 # Format readers
 # --------------------------------------------------------------------------
 
+def read_bytes(path, limit=MAX_FILE_BYTES):
+    """Read a binary file without raising and without unbounded memory use."""
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(limit)
+    except OSError:
+        return None
+
+
 def png_size(data):
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
         return None
     w, h = struct.unpack(">II", data[16:24])
+    if not w or not h:
+        return None
     dpi = None
     idx = data.find(b"pHYs")
-    if idx > 0:
+    if idx > 0 and len(data) >= idx + 13:
         px, py, unit = struct.unpack(">IIB", data[idx + 4:idx + 13])
         if unit == 1 and px:            # pixels per meter
             dpi = px * 0.0254
@@ -207,7 +224,9 @@ def png_size(data):
 def jpeg_size(data):
     i, n = 2, len(data)
     dpi = None
-    if data[6:10] == b"JFIF":
+    if data[:2] != b"\xff\xd8":
+        return None
+    if data[6:10] == b"JFIF" and len(data) >= 16:
         units, xd = struct.unpack(">BH", data[13:16])
         if units == 1:
             dpi = float(xd)
@@ -224,24 +243,34 @@ def jpeg_size(data):
         seglen = struct.unpack(">H", data[i + 2:i + 4])[0]
         if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
                       0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            if len(data) < i + 9:
+                return None
             h, w = struct.unpack(">HH", data[i + 5:i + 9])
+            if not w or not h:
+                return None
             return w, h, dpi
         i += 2 + seglen
     return None
 
 
 def pdf_streams(data):
-    """Yield decoded content streams. Flate only; anything else is skipped."""
-    for m in re.finditer(rb"stream\r?\n", data):
+    """Yield decoded content streams. Flate only; anything else is skipped.
+
+    Decompression is bounded: a small stream can expand to gigabytes, and a
+    checker that dies on a crafted PDF is a checker people turn off.
+    """
+    for i, m in enumerate(re.finditer(rb"stream\r?\n", data)):
+        if i >= MAX_STREAMS:
+            return
         start = m.end()
         end = data.find(b"endstream", start)
         if end < 0:
             continue
         raw = data[start:end]
         try:
-            yield zlib.decompress(raw)
-        except zlib.error:
-            yield raw          # uncompressed or an unsupported filter
+            yield zlib.decompressobj().decompress(raw, MAX_STREAM_BYTES)
+        except (zlib.error, MemoryError):
+            yield raw[:MAX_STREAM_BYTES]   # uncompressed or an unsupported filter
 
 
 def pdf_geometry(data):
@@ -250,12 +279,18 @@ def pdf_geometry(data):
                   data)
     if not m:
         return None
-    x0, y0, x1, y1 = (float(v) for v in m.groups())
-    return (abs(x1 - x0) / 72.0, abs(y1 - y0) / 72.0)
+    try:
+        x0, y0, x1, y1 = (float(v) for v in m.groups())
+    except (TypeError, ValueError):
+        return None
+    w_in, h_in = abs(x1 - x0) / 72.0, abs(y1 - y0) / 72.0
+    if w_in <= 0 or h_in <= 0 or w_in > 400 or h_in > 400:
+        return None      # a degenerate or absurd page box tells us nothing
+    return (w_in, h_in)
 
 
 TF_RE = re.compile(rb"/[A-Za-z0-9+._-]{1,40}\s+([\d.]+)\s+Tf")
-RG_RE = re.compile(rb"([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(rg|RG)\b")
+RG_RE = re.compile(rb"([\d.]{1,12})\s+([\d.]{1,12})\s+([\d.]{1,12})\s+(rg|RG)\b")
 
 
 def pdf_text_sizes(data):
@@ -283,9 +318,9 @@ def pdf_colors(data):
     return colors
 
 
-SVG_LEN_RE = re.compile(r'(?:width|height)\s*=\s*"([\d.]+)([a-z%]*)"')
+SVG_LEN_RE = re.compile(r'(?:width|height)\s*=\s*"([\d.]{1,12})([a-z%]{0,4})"')
 SVG_HEX_RE = re.compile(r'(?:fill|stroke|stop-color)\s*[:=]\s*"?\s*(#[0-9a-fA-F]{3,6})')
-SVG_FONT_RE = re.compile(r'font-size\s*[:=]\s*"?\s*([\d.]+)\s*(px|pt|em|)')
+SVG_FONT_RE = re.compile(r'font-size\s*[:=]\s*"?\s*([\d.]{1,10})\s*(px|pt|em|)')
 
 
 def svg_info(text):
@@ -318,8 +353,17 @@ def svg_info(text):
 
 def check_file(path, target_in):
     out = []
+    if target_in <= 0:
+        raise ValueError("column width must be positive")
     ext = os.path.splitext(path)[1].lower()
-    size_mb = os.path.getsize(path) / 1e6
+    try:
+        size_mb = os.path.getsize(path) / 1e6
+    except OSError as exc:
+        return [Finding("minor", "fig-unreadable", "Could not stat the file: %s" % exc,
+                        path, "Check the path and permissions.")]
+    if size_mb == 0:
+        return [Finding("major", "fig-empty", "Figure file is empty.", path,
+                        "Regenerate it; an empty include breaks the LaTeX build.")]
     if size_mb > 10:
         out.append(Finding("minor", "fig-large",
                            "Figure is %.1f MB; the whole PDF has a submission size limit."
@@ -327,8 +371,10 @@ def check_file(path, target_in):
                            "Downsample the raster content or convert it to vector."))
 
     if ext in RASTER_EXT:
-        with open(path, "rb") as fh:
-            data = fh.read()
+        data = read_bytes(path)
+        if data is None:
+            return out + [Finding("minor", "fig-unreadable", "Could not read the file.",
+                                  path, "Check permissions.")]
         dims = png_size(data) if ext == ".png" else (jpeg_size(data)
                                                      if ext in (".jpg", ".jpeg") else None)
         sev = "major" if ext in (".png", ".gif", ".bmp") else "minor"
@@ -359,8 +405,19 @@ def check_file(path, target_in):
         return out
 
     if ext == ".pdf":
-        with open(path, "rb") as fh:
-            data = fh.read()
+        data = read_bytes(path)
+        if data is None:
+            return out + [Finding("minor", "fig-unreadable", "Could not read the file.",
+                                  path, "Check permissions.")]
+        if not data.startswith(b"%PDF"):
+            return out + [Finding("major", "fig-invalid",
+                                  "File has a .pdf name but is not a PDF.", path,
+                                  "Regenerate it; LaTeX will fail on this include.")]
+        if re.search(rb"/Encrypt\b", data):
+            out.append(Finding("minor", "fig-encrypted",
+                               "Figure PDF is encrypted; text and color checks are "
+                               "unreliable.", path,
+                               "Export without encryption."))
         geo = pdf_geometry(data)
         scale = 1.0
         if geo:
@@ -407,8 +464,11 @@ def check_file(path, target_in):
         return out
 
     if ext == ".svg":
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        raw = read_bytes(path)
+        if raw is None:
+            return out + [Finding("minor", "fig-unreadable", "Could not read the file.",
+                                  path, "Check permissions.")]
+        text = raw.decode("utf-8", errors="replace")
         w_in, fonts, colors, has_raster = svg_info(text)
         scale = (target_in / w_in) if w_in else 1.0
         if w_in:
@@ -431,8 +491,10 @@ def check_file(path, target_in):
         return out
 
     if ext in (".eps", ".ps"):
-        with open(path, "rb") as fh:
-            head = fh.read(4096)
+        head = read_bytes(path, 65536)
+        if head is None:
+            return out + [Finding("minor", "fig-unreadable", "Could not read the file.",
+                                  path, "Check permissions.")]
         m = re.search(rb"%%BoundingBox:\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)", head)
         if m:
             x0, y0, x1, y1 = (float(v) for v in m.groups())
@@ -452,16 +514,23 @@ def check_file(path, target_in):
 # --------------------------------------------------------------------------
 
 def gather(paths):
-    files = []
+    """Figure files from the arguments. Unreadable directories are skipped, and
+    a path that does not exist is returned so the caller can say so."""
+    files, missing = [], []
     for p in paths:
         if os.path.isdir(p):
-            for root, _dirs, names in os.walk(p):
+            for root, dirs, names in os.walk(p, onerror=lambda e: None):
+                dirs[:] = [d for d in sorted(dirs) if not d.startswith(".")]
                 for n in sorted(names):
                     if os.path.splitext(n)[1].lower() in VECTOR_EXT + RASTER_EXT:
                         files.append(os.path.join(root, n))
+                        if len(files) >= MAX_FILES:
+                            return files, missing
         elif os.path.isfile(p):
             files.append(p)
-    return files
+        else:
+            missing.append(p)
+    return files, missing
 
 
 def report(findings, args):
@@ -501,6 +570,10 @@ def main(argv=None):
     ap.add_argument("--no-info", action="store_true")
     ap.add_argument("--fail-on", choices=SEVERITIES, default="fatal")
     args = ap.parse_args(argv)
+    if args.column_width <= 0:
+        ap.error("--column-width must be a positive width in inches")
+    if args.column_width > 40:
+        ap.error("--column-width is in inches; %g is not a page width" % args.column_width)
 
     findings = []
     if args.palette:
@@ -515,9 +588,13 @@ def main(argv=None):
                                     "Palette stays distinguishable under deuteranopia and "
                                     "protanopia simulation.", "--palette"))
 
-    files = gather(args.paths)
-    if not files and not args.palette:
-        sys.stderr.write("no figure files found\n")
+    files, missing = gather(args.paths)
+    for p in missing:
+        findings.append(Finding("major", "input-missing",
+                                "No such file or directory: %s" % p, p,
+                                "Check the path. Nothing was checked for it."))
+    if not files and not args.palette and not missing:
+        sys.stderr.write("no figure files found in: %s\n" % ", ".join(args.paths or ["."]))
         return 2
     for path in files:
         try:
@@ -525,8 +602,25 @@ def main(argv=None):
         except (OSError, struct.error, binascii.Error, ValueError) as exc:
             findings.append(Finding("minor", "fig-unreadable",
                                     "Could not inspect: %s" % exc, path))
-    return report(findings, args)
+    rc = report(findings, args)
+    return 2 if missing else rc
+
+
+def _run_cli(fn, argv):
+    """Shared entry-point behavior: a broken pipe (piping into `head`) and a
+    Ctrl-C are normal ways to end a CLI run, not crashes."""
+    try:
+        return fn(argv)
+    except BrokenPipeError:
+        try:
+            sys.stdout.close()
+        except Exception:
+            pass
+        return 0
+    except KeyboardInterrupt:
+        sys.stderr.write("interrupted\n")
+        return 130
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_run_cli(main, None))

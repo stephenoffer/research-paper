@@ -75,7 +75,25 @@ The failure modes here are mundane and fatal.
   said were missing are the ones reviewers will ask for. Run them during the review
   period, not during the rebuttal window.
 - **Post to arXiv only if the venue's anonymity policy allows it**, and time it
-  deliberately.
+  deliberately. ACL-family venues have an anonymity period that forbids it; vision
+  venues have used policy windows; NeurIPS, ICML, and ICLR have generally allowed
+  it. Verify before posting: this is a desk-reject that no paper quality repairs.
+
+### arXiv mechanics
+
+- **Primary category decides your readership.** cs.LG, cs.CL, cs.CV, cs.AI, stat.ML
+  reach different people; cross-list rather than guessing.
+- **Choose the license deliberately.** The default arXiv license is not CC-BY, and
+  some funders and venues require one. It cannot be downgraded later.
+- **The abstract field is plain text.** Strip LaTeX macros, and check how the math
+  renders in the listing.
+- **v1 is permanent.** Every version stays public, so post the version you would
+  want a reviewer to find, and update to the camera-ready as v2 with a one-line
+  comment saying what changed.
+- **Add the venue to the comments field** once accepted, so the listing does not
+  read as an unreviewed preprint forever.
+- **Timing.** Posting before review buys priority against concurrent work and costs
+  the reviewers' first impression forming from an unpolished draft.
 
 ## After the decision
 

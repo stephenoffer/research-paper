@@ -5,7 +5,7 @@ argument-hint: <paper file or directory> [venue: neurips|icml|iclr|cvpr|acl|mlsy
 
 # Critical review
 
-Run Phase 7 of the `research-paper` skill on the supplied paper, following
+Run Phase 10 of the `research-paper` skill on the supplied paper, following
 `skills/research-paper/references/critical-review.md` exactly.
 
 The user's request: $ARGUMENTS
@@ -13,7 +13,7 @@ The user's request: $ARGUMENTS
 1. Read the paper in full, plus the bibliography and figures if they are available.
 2. Run the compliance checker first, since a desk-reject risk outranks any review
    comment:
-   `python3 skills/research-paper/scripts/check_paper.py <paper> --venue <venue>`
+   `python3 "$RP/check_paper.py" <paper> --venue <venue>`
 3. Read the paper four times, once per persona: expert, adjacent, skeptic,
    reproducer.
 4. Red-team the central claim against the artifact hypotheses in the reference.
@@ -28,3 +28,7 @@ Be adversarial. A review that produces only polite suggestions has failed, and y
 should say whether that is because the paper is strong or because you did not look
 hard enough. Never invent a prior work or a number to support an objection: flag it
 as `[VERIFY]` instead.
+
+> Script paths: `RP="${CLAUDE_PLUGIN_ROOT:-.}/skills/research-paper/scripts"`.
+> `CLAUDE_PLUGIN_ROOT` is set for an installed plugin; the fallback is the
+> repository root. See SKILL.md, "Running the checkers".

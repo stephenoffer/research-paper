@@ -17,7 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run the checker test suite
+      - name: Behavior tests
         run: python3 tests/test_checks.py
+      - name: Hostile-input tests
+        run: python3 tests/test_robustness.py
+      - name: Repo consistency tests
+        run: python3 tests/test_repo.py
       - name: Run the checkers against the fixtures
         run: make check-self
